@@ -128,16 +128,18 @@ No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
 
 ## 3. Phased implementation
 
-### Phase 0 — Make it build on a modern toolchain
-- [ ] Migrate to Gradle Kotlin DSL + **version catalog** (`gradle/libs.versions.toml`); delete `dependencies.gradle`, `versionsPlugin.gradle` `ext` usage.
-- [ ] Latest stable AGP compatible with the Gradle 8.10+ wrapper, Kotlin 2.x, JDK 17 toolchain; `namespace` in Gradle (remove `package` from manifest).
-- [ ] Replace `jcenter()` / sonatype snapshots with `google()` + `mavenCentral()`.
-- [ ] `compileSdk`/`targetSdk` → current Play requirement (35/36), `minSdk` → 24.
-- [ ] **kapt → KSP** (Room, Hilt, Moshi; drop Glide → Coil).
-- [ ] Hilt stable: `SingletonComponent`, `@HiltViewModel`, `androidx.hilt:hilt-work`.
-- [ ] Remove `kotlin-android-extensions`; drop Gson (keep Moshi or move to kotlinx.serialization); drop `lifecycle-extensions`.
-- [ ] Remove `usesCleartextTraffic="true"` (https by default; allow http only via explicit setting + network-security-config if needed).
-- [ ] Update spotless/ktlint config. ✅ Exit: `./gradlew assembleDebug` green.
+### Phase 0 — Make it build on a modern toolchain ✅ done
+- [x] Gradle Kotlin DSL + version catalog (`gradle/libs.versions.toml`); Groovy `ext.versions` scripts removed.
+- [x] Gradle 9.9.1, AGP 9.5.1 (built-in Kotlin), Kotlin 2.4.21, Java 17 target; `namespace` in Gradle.
+- [x] `google()` + `mavenCentral()` only (jcenter / sonatype snapshots removed).
+- [x] `compileSdk`/`targetSdk` 37, `minSdk` 24.
+- [x] kapt → KSP; Hilt 2.60.1 with `SingletonComponent` and `@HiltViewModel`.
+- [x] Synthetics → ViewBinding (temporary until the Compose UI in Phase 5).
+- [x] Gson/Moshi → kotlinx.serialization; Glide (+ RenderScript blur, GlidePalette) → Coil 3.
+- [x] Removed `usesCleartextTraffic`; storage permissions limited to `maxSdkVersion=28`; launcher `exported=true`; Material Components theme + `LinearProgressIndicator`; edge-to-edge insets.
+- [x] Spotless / ben-manes versions plugins dropped (old configs incompatible); re-add ktlint later if wanted.
+- ✅ Verified: `assembleDebug`, `assembleRelease`, `testDebugUnitTest` green; app launches and loads the picsum list on an API 37 emulator.
+- Known: the legacy downloader still writes via `Environment.getExternalStorageDirectory()`, which fails on Android 10+ (it already did before). Phase 1–2 replace it.
 
 ### Phase 1 — Core download engine (single download)
 - [ ] `core/database`: Room DB, `DownloadEntity`, `DownloadDao` (Flow queries), type converters.

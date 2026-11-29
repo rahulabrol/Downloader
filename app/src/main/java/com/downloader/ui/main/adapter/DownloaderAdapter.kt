@@ -1,6 +1,5 @@
 package com.downloader.ui.main.adapter
 
-import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
@@ -9,13 +8,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
-import com.bumptech.glide.request.target.BitmapImageViewTarget
+import coil3.load
 import com.downloader.Downloader
 import com.downloader.R
 import com.downloader.data.model.Example
+import com.downloader.databinding.ItemImageBinding
 import com.downloader.utils.Utils
-import kotlinx.android.synthetic.main.item_image.view.*
 import timber.log.Timber
 
 
@@ -28,18 +26,16 @@ class DownloaderAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
             VIEW_MAIN -> {
-                PictureViewHolder(LayoutInflater.from(parent.context)
-                        .inflate(R.layout.item_image, parent, false))
+                PictureViewHolder(ItemImageBinding.inflate(inflater, parent, false))
             }
             VIEW_LOADING -> {
-                LoadingViewHolder(LayoutInflater.from(parent.context)
-                        .inflate(R.layout.item_loading, parent, false))
+                LoadingViewHolder(inflater.inflate(R.layout.item_loading, parent, false))
             }
             else -> {
-                EmptyViewHolder(LayoutInflater.from(parent.context)
-                        .inflate(R.layout.item_empty, parent, false))
+                EmptyViewHolder(inflater.inflate(R.layout.item_empty, parent, false))
             }
         }
     }
@@ -66,13 +62,13 @@ class DownloaderAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         }
     }
 
-    inner class PictureViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+    inner class PictureViewHolder(private val binding: ItemImageBinding) : RecyclerView.ViewHolder(binding.root) {
         private var activityHandler: Handler? = null
         private var downloader: Downloader? = null
 
         init {
-            itemView.tvDownload.setOnClickListener {
-                urlList[adapterPosition].downloadUrl?.let { it1 ->
+            binding.tvDownload.setOnClickListener {
+                urlList[bindingAdapterPosition].downloadUrl?.let { it1 ->
                     if (!Utils.isFileExistsInLocal(it1, itemView.context.getString(R.string.app_name))) {
                         startProgress()
                         downloader = Downloader("$it1.jpg", "image",
@@ -86,40 +82,40 @@ class DownloaderAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
         private fun startProgress() {
             // Handler defined to received the messages from the thread and update the progress.
-            activityHandler = object : Handler(Looper.myLooper()!!) {
+            activityHandler = object : Handler(Looper.getMainLooper()) {
                 override fun handleMessage(msg: Message) {
                     when (msg.what) {
                         Downloader.MESSAGE_UPDATE_PROGRESS_BAR -> {
-                            itemView.tvDownload.visibility = View.GONE
-                            itemView.progressBar.visibility = View.VISIBLE
-                            itemView.progressBar.progress = msg.arg1
+                            binding.tvDownload.visibility = View.GONE
+                            binding.progressBar.visibility = View.VISIBLE
+                            binding.progressBar.progress = msg.arg1
                         }
                         Downloader.MESSAGE_CONNECTING_STARTED -> {
                         }
                         Downloader.MESSAGE_DOWNLOAD_STARTED -> {
                             // downloading is started
-                            itemView.progressBar.visibility = View.VISIBLE
-                            itemView.progressBar.progress = 0
-                            itemView.progressBar.max = msg.arg1
+                            binding.progressBar.visibility = View.VISIBLE
+                            binding.progressBar.progress = 0
+                            binding.progressBar.max = msg.arg1
                         }
                         Downloader.MESSAGE_DOWNLOAD_COMPLETE -> {
-                            urlList[adapterPosition].isDownloaded = true
-                            itemView.progressBar.visibility = View.GONE
+                            urlList[bindingAdapterPosition].isDownloaded = true
+                            binding.progressBar.visibility = View.GONE
                             displayMessage("Download Complete")
                             notifyDataSetChanged()
                         }
                         Downloader.MESSAGE_DOWNLOAD_CANCELED -> {
                             downloader?.interrupt()
-                            urlList[adapterPosition].isDownloaded = false
-                            itemView.progressBar.visibility = View.GONE
-                            itemView.tvDownload.visibility = View.VISIBLE
+                            urlList[bindingAdapterPosition].isDownloaded = false
+                            binding.progressBar.visibility = View.GONE
+                            binding.tvDownload.visibility = View.VISIBLE
                             displayMessage("Download Canceled")
                             notifyDataSetChanged()
                         }
                         Downloader.MESSAGE_ENCOUNTERED_ERROR -> if (msg.obj is String) {
-                            urlList[adapterPosition].isDownloaded = false
-                            itemView.progressBar.visibility = View.GONE
-                            itemView.tvDownload.visibility = View.VISIBLE
+                            urlList[bindingAdapterPosition].isDownloaded = false
+                            binding.progressBar.visibility = View.GONE
+                            binding.tvDownload.visibility = View.VISIBLE
                             val errorMessage = msg.obj as String
                             displayMessage(errorMessage)
                             notifyDataSetChanged()
@@ -139,31 +135,26 @@ class DownloaderAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         }
 
         fun bind(model: Example) {
-            itemView.imageView.visibility = View.INVISIBLE
-            var totalSize = model.width?.times(model.height!!)?.times(4)?.div(1024)
+            binding.imageView.visibility = View.INVISIBLE
+            var totalSize = (model.width ?: 0) * (model.height ?: 0) * 4 / 1024
             var sizeText = "$totalSize Kb"
-            if (totalSize!! > 2048) {
-                totalSize = totalSize.div(1024)
+            if (totalSize > 2048) {
+                totalSize /= 1024
                 sizeText = "$totalSize Mb"
             }
-            itemView.progressBar.visibility = View.GONE
-            itemView.tvDownload.visibility = if (model.isDownloaded || Utils.isFileExistsInLocal(model.downloadUrl!!, itemView.context.getString(R.string.app_name))) {
+            binding.progressBar.visibility = View.GONE
+            binding.tvDownload.visibility = if (model.isDownloaded || Utils.isFileExistsInLocal(model.downloadUrl!!, itemView.context.getString(R.string.app_name))) {
                 View.GONE
             } else {
-                itemView.tvDownload.text = sizeText
+                binding.tvDownload.text = sizeText
                 View.VISIBLE
             }
-            Glide.with(itemView.context)
-                    .asBitmap()
-                    .load(model.downloadUrl)
-//                    .into(itemView.imageView)
-                    .into(object : BitmapImageViewTarget(itemView.imageView) {
-                        override fun onResourceReady(resource: Bitmap, transition: com.bumptech.glide.request.transition.Transition<in Bitmap>?) {
-                            super.onResourceReady(resource, transition)
-                            itemView.imageView.visibility = View.VISIBLE
-                            itemView.progressBar.visibility = View.GONE
-                        }
-                    })
+            binding.imageView.load(model.downloadUrl) {
+                listener(onSuccess = { _, _ ->
+                    binding.imageView.visibility = View.VISIBLE
+                    binding.progressBar.visibility = View.GONE
+                })
+            }
         }
     }
 

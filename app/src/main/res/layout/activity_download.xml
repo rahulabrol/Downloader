@@ -16,6 +16,7 @@
         tools:listitem="@layout/item_image" />
 
     <include
+        android:id="@+id/view_loading"
         layout="@layout/item_loading"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

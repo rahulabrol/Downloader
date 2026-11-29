@@ -11,16 +11,18 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.downloader.DownloaderService
 import com.downloader.R
+import com.downloader.databinding.ActivityDownloadBinding
 import com.downloader.ui.main.adapter.DownloaderAdapter
 import com.downloader.ui.main.viewmodel.MainViewModel
 import com.downloader.utils.Status
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.android.synthetic.main.activity_download.*
-import kotlinx.android.synthetic.main.item_loading.*
 
 
 /**
@@ -95,18 +97,29 @@ class DownloadActivity : AppCompatActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
+    private lateinit var binding: ActivityDownloadBinding
+
     private val downloaderAdapter by lazy {
         DownloaderAdapter()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_download)
+        binding = ActivityDownloadBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
-        recyclerView.apply {
+        // Targeting Android 15+ draws edge-to-edge; keep the list clear of the navigation bar.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.recyclerView) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.updatePadding(bottom = bars.bottom)
+            insets
+        }
+
+        binding.recyclerView.apply {
             val manager = LinearLayoutManager(this@DownloadActivity)
             layoutManager = manager
-            addItemDecoration(DividerItemDecoration(recyclerView.context, manager.orientation))
+            clipToPadding = false
+            addItemDecoration(DividerItemDecoration(context, manager.orientation))
             adapter = downloaderAdapter
         }
 
@@ -114,29 +127,29 @@ class DownloadActivity : AppCompatActivity() {
     }
 
     private fun setupObservers() {
-        viewModel.getUsers().observe(this, {
+        viewModel.getUsers().observe(this) {
             it?.let { resource ->
                 when (resource.status) {
                     Status.SUCCESS -> {
-                        recyclerView.visibility = View.VISIBLE
-                        view_loading.visibility = View.GONE
+                        binding.recyclerView.visibility = View.VISIBLE
+                        binding.viewLoading.root.visibility = View.GONE
                         resource.data?.let {
                             downloaderAdapter.urlList = it
                         }
                     }
                     Status.ERROR -> {
-                        recyclerView.visibility = View.VISIBLE
-                        view_loading.visibility = View.GONE
+                        binding.recyclerView.visibility = View.VISIBLE
+                        binding.viewLoading.root.visibility = View.GONE
                         //empty list shown
                         downloaderAdapter.urlList = arrayListOf()
                         Toast.makeText(this, it.message, Toast.LENGTH_LONG).show()
                     }
                     Status.LOADING -> {
-                        view_loading.visibility = View.VISIBLE
-                        recyclerView.visibility = View.GONE
+                        binding.viewLoading.root.visibility = View.VISIBLE
+                        binding.recyclerView.visibility = View.GONE
                     }
                 }
             }
-        })
+        }
     }
 }
