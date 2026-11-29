@@ -1,0 +1,192 @@
+# Modern Downloader — Upgrade Plan
+
+Branch: `feature/modern-downloader`
+
+Goal: turn the current picsum image demo into a general-purpose downloader that can fetch
+**any file type** (images, video, audio, documents, archives, APKs, …), **singly or in batches**,
+reliably in the background, built on **Kotlin, Coroutines/Flow, WorkManager, Room, OkHttp and Hilt**.
+
+---
+
+## 1. Where the project is today
+
+| Area | Current state | Problem |
+|---|---|---|
+| Build | AGP 4.0.1, Kotlin 1.4.0, `jcenter()`, Groovy `ext.versions`, wrapper bumped to Gradle 8.10 | AGP 4.0.1 cannot run on Gradle 8.10 — **the project does not build as-is**. jcenter is shut down. |
+| SDK | `compileSdk/targetSdk 30`, `minSdk 21` | Play Store requires a much newer targetSdk; no runtime handling for API 29+ storage, 33+ notifications, 34+ FGS types. |
+| Download engine | `Downloader.java` — a raw `Thread` + `URLConnection` + `Handler` messages | No resume, no retry, no cancellation besides `interrupt()`, dies with the process, leaks the Handler, progress int overflow on >2 GB (`int fileSize`). |
+| Background | `DownloaderService` (bound, only shows a notification), `DownloadService` (commented-out IntentService) | Neither actually downloads; IntentService is deprecated; background-start restrictions on API 26+. |
+| Storage | `Environment.getExternalStorageDirectory()` + `WRITE_EXTERNAL_STORAGE` | Broken on API 29+ (scoped storage). Must use MediaStore / SAF. |
+| File typing | `FileType` enum from URL extension; throws on unknown extension | URLs often have no extension (e.g. picsum). Should use `Content-Type` / `Content-Disposition`. |
+| UI | Views + `kotlin-android-extensions` synthetics, adapter starts downloads itself | Synthetics are removed in Kotlin 1.8+. Download state lives in the ViewHolder and is lost on scroll/rotation. |
+| DI | Hilt `2.28-alpha`, `ApplicationComponent`, `@ViewModelInject` | All removed APIs in stable Hilt. |
+| State | `Example.isDownloaded` in memory, `Utils.isFileExistsInLocal` path guessing | No persistent download history. |
+
+---
+
+## 2. Target architecture
+
+```
+┌──────────────────────── UI (Jetpack Compose, Material 3) ────────────────────────┐
+│  DownloadsScreen   AddDownloadSheet   BrowseScreen (picsum demo)   Settings      │
+│        │ collects StateFlow                                                     │
+│   ViewModels  ──────────────►  DownloadManager (public API, Hilt singleton)      │
+└───────────────────────────────────────┬─────────────────────────────────────────┘
+                                        │
+          ┌─────────────────────────────┼──────────────────────────────┐
+          ▼                             ▼                              ▼
+   Room (single source of truth)   DownloadScheduler              FileStore
+   downloads / groups tables       (queue + concurrency,          (MediaStore / SAF /
+   Flow<List<Download>>             enqueues WorkManager)          app-private)
+          ▲                             │
+          │ progress/status writes      ▼
+          └──────────────────── DownloadWorker (CoroutineWorker, foreground)
+                                        │
+                                        ▼
+                                 HttpDownloader (OkHttp, Range/resume,
+                                 throttled progress Flow, checksum)
+```
+
+**Principles**
+- **Room is the source of truth.** Workers write progress/status to Room; UI only observes Room. No Handler, no ViewHolder state.
+- **WorkManager owns execution.** Each download = one unique work (`"download-<id>"`), survives process death and reboot, retries with backoff, honours constraints (network type, battery, storage).
+- **Coroutines everywhere.** `suspend` I/O on `Dispatchers.IO`, cooperative cancellation via `ensureActive()` inside the copy loop, progress as `Flow` throttled to ~4 updates/sec.
+
+### Public API (what the UI talks to)
+
+```kotlin
+interface DownloadManager {
+    suspend fun enqueue(request: DownloadRequest): Long                       // single
+    suspend fun enqueueAll(requests: List<DownloadRequest>, groupName: String? = null): Long // batch → groupId
+    suspend fun pause(id: Long)
+    suspend fun resume(id: Long)
+    suspend fun cancel(id: Long, deleteFile: Boolean = true)
+    suspend fun retry(id: Long)
+    suspend fun pauseGroup(groupId: Long) / resumeGroup / cancelGroup
+    fun observe(id: Long): Flow<Download?>
+    fun observeAll(filter: DownloadFilter = DownloadFilter.All): Flow<List<Download>>
+    fun observeGroup(groupId: Long): Flow<DownloadGroupProgress>
+}
+
+data class DownloadRequest(
+    val url: String,
+    val fileName: String? = null,              // null → derive from Content-Disposition / URL / MIME
+    val destination: Destination = Destination.Auto, // Auto | PublicDownloads | Custom(treeUri) | AppPrivate
+    val headers: Map<String, String> = emptyMap(),
+    val networkType: NetworkPolicy = NetworkPolicy.Any, // Any | UnmeteredOnly
+    val checksum: Checksum? = null,             // optional SHA-256 / MD5 verification
+    val priority: Int = 0,
+)
+```
+
+### Room schema (v1)
+
+`downloads`: `id, groupId, url, fileName, mimeType, category (IMAGE/VIDEO/AUDIO/DOCUMENT/ARCHIVE/APK/OTHER),
+totalBytes (Long, -1 if unknown), downloadedBytes (Long), status (QUEUED/RUNNING/PAUSED/COMPLETED/FAILED/CANCELLED),
+etag, lastModified, destinationUri, tempPath, errorMessage, retryCount, headersJson, networkPolicy, priority,
+createdAt, updatedAt, completedAt`
+
+`download_groups`: `id, name, createdAt`
+
+### Download engine details (`HttpDownloader`)
+1. `HEAD` (fall back to `GET` with `Range: bytes=0-0`) → content length, `Accept-Ranges`, `ETag`, `Content-Type`, `Content-Disposition`.
+2. Resolve file name + MIME + category (`Content-Disposition` → URL path → `MimeTypeMap` extension from MIME). Sanitize name (strip `/`, `..`, control chars), de-duplicate (`file (1).pdf`).
+3. Stream into a temp file in `cacheDir/downloads/<id>.part` (app-private, no permission needed).
+4. **Resume:** if `.part` exists and server supports ranges, send `Range: bytes=<downloaded>-` + `If-Range: <etag>`; if server returns `200` instead of `206`, restart from 0.
+5. 64 KB buffer, `Long` counters, `coroutineContext.ensureActive()` per chunk → pause/cancel is instant.
+6. On completion: optional checksum verify → move into final destination via `FileStore` → mark `COMPLETED`, delete `.part`.
+7. Errors mapped to retryable (IO, timeout, 5xx, 408/429) vs fatal (404, 403, 410, disk full, checksum mismatch). Retryable → `Result.retry()` with exponential backoff, capped attempts.
+
+### Multiple / batch downloads & concurrency
+- `enqueueAll` inserts rows with a shared `groupId` in one transaction.
+- `DownloadScheduler` keeps at most **N concurrent** downloads (setting, default 3): it picks the next `QUEUED` rows by priority/createdAt and enqueues their unique work; when a worker finishes it calls the scheduler to pull the next. (WorkManager has no per-tag concurrency limit, so this is done by us rather than a semaphore that would hold a WorkManager slot idle.)
+- Pause = cancel the unique work + set `PAUSED` (the `.part` file is kept). Resume = set `QUEUED` + reschedule.
+- Group progress = `SUM(downloadedBytes)/SUM(totalBytes)` query exposed as `Flow`.
+
+### Storage (`FileStore`)
+| Destination | API 29+ | API < 29 |
+|---|---|---|
+| Auto (by category) | MediaStore: images → `Pictures/Downloader`, video → `Movies/Downloader`, audio → `Music/Downloader`, everything else → `MediaStore.Downloads` (`Download/Downloader`). Insert with `IS_PENDING=1`, copy, then `IS_PENDING=0`. | Public dirs with `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion="28"`) + `MediaScannerConnection`. |
+| Custom folder | SAF `ACTION_OPEN_DOCUMENT_TREE` + `takePersistableUriPermission`, write with `DocumentFile`. | Same. |
+| App private | `filesDir/downloads` | Same. |
+
+No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
+
+### Background execution & notifications
+- `DownloadWorker : CoroutineWorker` (`@HiltWorker`), calls `setForeground(ForegroundInfo(..., FOREGROUND_SERVICE_TYPE_DATA_SYNC))`.
+- Manifest: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `POST_NOTIFICATIONS` (runtime request on 33+), `SystemForegroundService` declared with `foregroundServiceType="dataSync"`.
+- Note the Android 15+ time limit on `dataSync` FGS (≈6h per 24h): for very large/long downloads we handle `onStopped` by saving progress — resume picks up later. If this becomes a real limitation, evaluate JobScheduler *user-initiated data transfer jobs* for user-triggered downloads.
+- Notifications: one per active download (progress, speed, ETA, **Pause / Cancel** actions via `BroadcastReceiver` → `DownloadManager`), group summary for batches, completion notification that opens the file (`FileProvider`/content Uri with `ACTION_VIEW`).
+
+### Entry points (how users add downloads)
+- "Add URL" bottom sheet (paste, multiple URLs one per line → batch).
+- **Share target**: `ACTION_SEND` / `ACTION_SEND_MULTIPLE` with `text/plain` → extract URLs.
+- `ACTION_VIEW` intent filter for http(s) links (optional, "Open with Downloader").
+- Existing picsum browser kept as a demo screen with **multi-select → "Download selected"**.
+
+---
+
+## 3. Phased implementation
+
+### Phase 0 — Make it build on a modern toolchain
+- [ ] Migrate to Gradle Kotlin DSL + **version catalog** (`gradle/libs.versions.toml`); delete `dependencies.gradle`, `versionsPlugin.gradle` `ext` usage.
+- [ ] Latest stable AGP compatible with the Gradle 8.10+ wrapper, Kotlin 2.x, JDK 17 toolchain; `namespace` in Gradle (remove `package` from manifest).
+- [ ] Replace `jcenter()` / sonatype snapshots with `google()` + `mavenCentral()`.
+- [ ] `compileSdk`/`targetSdk` → current Play requirement (35/36), `minSdk` → 24.
+- [ ] **kapt → KSP** (Room, Hilt, Moshi; drop Glide → Coil).
+- [ ] Hilt stable: `SingletonComponent`, `@HiltViewModel`, `androidx.hilt:hilt-work`.
+- [ ] Remove `kotlin-android-extensions`; drop Gson (keep Moshi or move to kotlinx.serialization); drop `lifecycle-extensions`.
+- [ ] Remove `usesCleartextTraffic="true"` (https by default; allow http only via explicit setting + network-security-config if needed).
+- [ ] Update spotless/ktlint config. ✅ Exit: `./gradlew assembleDebug` green.
+
+### Phase 1 — Core download engine (single download)
+- [ ] `core/database`: Room DB, `DownloadEntity`, `DownloadDao` (Flow queries), type converters.
+- [ ] `core/download`: `HttpDownloader` (OkHttp streaming, Range resume, progress Flow), `FileNameResolver`, `MimeCategoryResolver` (replaces `FileType`).
+- [ ] `DownloadWorker` (CoroutineWorker, foreground, retry policy) + `HiltWorkerFactory` via `Configuration.Provider` (disable default initializer).
+- [ ] `DownloadManagerImpl` with `enqueue / cancel / observe`.
+- ✅ Exit: enqueue a URL → file lands in app storage, survives killing the app.
+
+### Phase 2 — Storage & file types
+- [ ] `FileStore` with MediaStore (29+), legacy (≤28), SAF custom folder, app-private.
+- [ ] Category routing (image/video/audio/doc/archive/apk/other), duplicate-name handling, free-space check before start (`StatFs`).
+- ✅ Exit: photo appears in Gallery, PDF in Files › Downloads, on API 24 and 34+ emulators.
+
+### Phase 3 — Multiple downloads, queue & controls
+- [ ] `enqueueAll` + `download_groups`, `DownloadScheduler` with max-concurrency.
+- [ ] Pause / resume / retry / cancel (single + group), priority ordering.
+- [ ] Constraints: Wi-Fi-only, battery-not-low (per request + global setting).
+- ✅ Exit: enqueue 20 mixed URLs, 3 run at a time, pause/resume mid-file resumes from byte offset.
+
+### Phase 4 — Notifications
+- [ ] Channels, per-download progress notification with actions, batch summary, completion/failure notifications, tap-to-open.
+- [ ] `POST_NOTIFICATIONS` runtime permission flow.
+
+### Phase 5 — UI (Compose + Material 3)
+- [ ] Single-activity, Navigation Compose.
+- [ ] **Downloads screen**: tabs/filters (All, Active, Completed, Failed; by category), progress, speed, ETA, swipe actions, multi-select bulk actions.
+- [ ] **Add download** sheet (single or many URLs, file name, destination, Wi-Fi only).
+- [ ] **Browse (picsum demo)**: Paging 3 grid, multi-select → batch download, downloaded badge from Room (replaces `Utils.isFileExistsInLocal`).
+- [ ] Share-target / VIEW intent handling.
+- [ ] Settings (DataStore): concurrency, default folder, Wi-Fi only, notifications.
+
+### Phase 6 — Cleanup, tests, hardening
+- [ ] Delete legacy: `Downloader.java`, `DownloaderService.java`, `DownloadService.java`, `CreateDirectory.java`, `FileType.java`, `Utils.kt`, old adapter/layouts, `Resource/Status` (replace with sealed UI state).
+- [ ] Unit tests: `HttpDownloader` with **MockWebServer** (206 resume, 200 fallback, ETag change, 404, timeouts, cancellation), resolvers, scheduler.
+- [ ] `work-testing` (`TestListenableWorkerBuilder`) for worker; in-memory Room DAO tests; Turbine for Flows.
+- [ ] Instrumented: MediaStore writes on API 29+ and ≤28.
+- [ ] Optional: split into Gradle modules (`:core:database`, `:core:download`, `:core:data`, `:feature:downloads`, `:feature:browse`) once the packages stabilize.
+
+---
+
+## 4. Target dependency set
+
+Kotlin 2.x · Coroutines · AndroidX Core/Activity/Lifecycle (`lifecycle-runtime-compose`) ·
+**WorkManager** (`work-runtime-ktx`, `work-testing`) · **Room** (`room-ktx`, KSP) · **Hilt** (+ `hilt-work`, `hilt-navigation-compose`) ·
+**OkHttp** (+ logging, MockWebServer) · Retrofit + Moshi (picsum API only) · Compose BOM + Material 3 + Navigation ·
+Coil (thumbnails, incl. video frames) · Paging 3 · DataStore · Timber · JUnit/Turbine/Truth.
+
+## 5. Risks / decisions to confirm
+1. **Compose vs Views** — plan assumes migrating UI to Compose (synthetics must be removed anyway).
+2. **minSdk 24** — drops API 21–23 (~<1% of devices) to simplify storage and APIs.
+3. **Long-running FGS limits** (Android 14/15) — mitigated by resumable design; revisit user-initiated jobs if needed.
+4. Out of scope for v1: streaming protocols (HLS/DASH), torrent, site-specific extractors (YouTube etc.), multi-connection segmented downloads (possible v2 on top of Range support).
