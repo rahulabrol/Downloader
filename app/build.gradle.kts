@@ -5,6 +5,12 @@ plugins {
     // KSP must be applied before Hilt: Hilt registers its processor through it.
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.room)
+}
+
+room {
+    // Exported schemas are committed so future migrations can be tested against them.
+    schemaDirectory("$projectDir/schemas")
 }
 
 android {
@@ -50,7 +56,6 @@ android {
     }
 
     lint {
-        // The legacy Java downloader still uses deprecated storage APIs until Phase 2 replaces it.
         abortOnError = false
     }
 }
@@ -63,6 +68,13 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
+
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.work.runtime.ktx)
 
     implementation(libs.bundles.network)
     implementation(libs.coil)
@@ -72,8 +84,12 @@ dependencies {
     implementation(libs.timber)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
 }

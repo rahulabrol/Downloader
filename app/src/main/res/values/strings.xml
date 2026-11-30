@@ -1,11 +1,4 @@
 <resources>
     <string name="app_name">Downloader</string>
-    <string name="notification_no_memory">No Memory</string>
-    <string name="notification_catalog_downloaded">Downloading...</string>
-    <string name="notification_error">Error while downloading</string>
-    <string name="local_service_started">Service started</string>
-    <string name="local_service_stopped">Service stopped</string>
-    <string name="local_service_label">Downloading...</string>
-    <string name="local_service_connected">Connected</string>
-    <string name="local_service_disconnected">Disconnected</string>
+    <string name="notification_channel_downloads">Downloads in progress</string>
 </resources>

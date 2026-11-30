@@ -141,12 +141,17 @@ No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
 - ✅ Verified: `assembleDebug`, `assembleRelease`, `testDebugUnitTest` green; app launches and loads the picsum list on an API 37 emulator.
 - Known: the legacy downloader still writes via `Environment.getExternalStorageDirectory()`, which fails on Android 10+ (it already did before). Phase 1–2 replace it.
 
-### Phase 1 — Core download engine (single download)
-- [ ] `core/database`: Room DB, `DownloadEntity`, `DownloadDao` (Flow queries), type converters.
-- [ ] `core/download`: `HttpDownloader` (OkHttp streaming, Range resume, progress Flow), `FileNameResolver`, `MimeCategoryResolver` (replaces `FileType`).
-- [ ] `DownloadWorker` (CoroutineWorker, foreground, retry policy) + `HiltWorkerFactory` via `Configuration.Provider` (disable default initializer).
-- [ ] `DownloadManagerImpl` with `enqueue / cancel / observe`.
-- ✅ Exit: enqueue a URL → file lands in app storage, survives killing the app.
+### Phase 1 — Core download engine (single download) ✅ done
+- [x] Room: `DownloaderDatabase` (schema exported to `app/schemas`), `DownloadEntity`, `DownloadDao` with Flow queries. Status writes are conditional, so a stopping worker can't overwrite a pause or cancel.
+- [x] `HttpDownloader`: OkHttp streaming, `Range` + `If-Range` resume (206 append / 200 restart / 416 handling), progress updates throttled to every 250 ms, cancellable mid-read.
+- [x] `FileNameResolver` (caller name → Content-Disposition → URL → MIME extension, sanitized) and `MimeTypes` (replaces `FileType`).
+- [x] `DownloadWorker` (`@HiltWorker` CoroutineWorker, foreground `dataSync`, retryable vs fatal errors, max 5 attempts) + Hilt `WorkerFactory` via `Configuration.Provider`.
+- [x] `DownloadManager`: enqueue, pause, resume, retry, cancel, observe, observeAll, plus `reconcile()` on app start. A per-download mutex stops a resumed worker from overlapping one that's still stopping.
+- [x] App-private `FileStore` (`files/downloads/<Category>/`); partial files in `no_backup/downloads/parts`.
+- [x] Picsum screen now uses `DownloadManager` and reads state from Room; the old `Downloader`/`DownloaderService`/`CreateDirectory`/`FileType`/`Utils` code is deleted.
+- [x] Debug-only `DebugDownloadReceiver` for driving downloads from adb.
+- ✅ Verified: 21 JVM tests (MockWebServer engine tests, name/MIME rules), 7 instrumented tests (DAO state transitions). On the emulator: a picsum image saved under `Images/`. A 1 GB file was killed mid-download and resumed with a 206 from the exact offset when the app reopened; pause/resume/cancel also checked.
+- Note: after a hard process kill in the background, Android waited several minutes before restarting the job; opening the app reschedules it right away.
 
 ### Phase 2 — Storage & file types
 - [ ] `FileStore` with MediaStore (29+), legacy (≤28), SAF custom folder, app-private.

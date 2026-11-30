@@ -5,14 +5,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Only needed for the legacy public-folder writes on Android 9 and below.
-         Phase 2 replaces them with MediaStore, which needs no permission. -->
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
+    <!-- Running downloads are foreground work so they are not killed mid-file. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Declared now; the runtime request comes with the notification work in Phase 4. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".DownloaderApp"
@@ -32,6 +29,12 @@
             </intent-filter>
         </activity>
 
+        <!-- WorkManager's foreground service must declare the type used by DownloadWorker. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
@@ -41,6 +44,11 @@
             <meta-data
                 android:name="com.downloader.initializer.TimberInitializer"
                 android:value="androidx.startup" />
+            <!-- DownloaderApp configures WorkManager with the Hilt worker factory instead. -->
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
         </provider>
     </application>
 

@@ -2,7 +2,6 @@ package com.downloader.data.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 
 /**
  * Created by Rahul Abrol on 4/9/20.
@@ -21,7 +20,4 @@ data class Example(
     var url: String? = null,
     @SerialName("download_url")
     var downloadUrl: String? = null
-) {
-    @Transient
-    var isDownloaded = false
-}
+)

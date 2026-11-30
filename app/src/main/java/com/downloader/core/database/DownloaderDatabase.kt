@@ -1,0 +1,27 @@
+package com.downloader.core.database
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
+import kotlinx.serialization.json.Json
+
+@Database(entities = [DownloadEntity::class], version = 1, exportSchema = true)
+@TypeConverters(Converters::class)
+abstract class DownloaderDatabase : RoomDatabase() {
+    abstract fun downloadDao(): DownloadDao
+
+    companion object {
+        const val NAME = "downloader.db"
+    }
+}
+
+/** Enums are stored by name through Room's built-in support; only the header map needs help. */
+class Converters {
+    @TypeConverter
+    fun headersToJson(headers: Map<String, String>): String = Json.encodeToString(headers)
+
+    @TypeConverter
+    fun jsonToHeaders(json: String): Map<String, String> =
+        if (json.isBlank()) emptyMap() else Json.decodeFromString(json)
+}
