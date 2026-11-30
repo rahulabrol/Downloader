@@ -179,7 +179,9 @@ class DownloadSchedulerTest {
         assertEquals(2, group.activeFiles)
         assertEquals(250L, group.downloadedBytes)
         assertEquals(1, group.unknownSizes) // ids[2] has not started yet
-        assertNull(group.toGroup().totalBytes) // so the batch shows progress by files for now
+        assertNull(group.toGroup().totalBytes) // so the batch shows progress per file for now
+        // 0.5 (half of ids[0]) + 1 (ids[1] done) + 0 (ids[2] not started), over 3 files.
+        assertEquals(0.5f, group.toGroup().progress, 0.001f)
     }
 
     @Test fun pausingAGroupPausesOnlyItsActiveFiles() = runTest {

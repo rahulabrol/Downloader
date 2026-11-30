@@ -8,6 +8,8 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.downloader.core.database.DownloadDao
 import com.downloader.core.database.DownloadEntity
+import com.downloader.core.notification.DownloadNotifications
+import com.downloader.core.notification.NotificationText
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
@@ -35,6 +37,7 @@ class DownloadWorker @AssistedInject constructor(
 
     private val downloadId = inputData.getLong(KEY_DOWNLOAD_ID, -1)
     private var lastForegroundUpdate = 0L
+    private val rate = TransferRateMeter()
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
         val entity = dao.getById(downloadId)
@@ -92,6 +95,7 @@ class DownloadWorker @AssistedInject constructor(
                     ensureEnoughSpace(entity, info)
                 },
                 onProgress = { downloaded, total ->
+                    rate.update(downloaded, System.nanoTime())
                     dao.updateProgress(downloadId, downloaded, total, now())
                     setProgress(workDataOf(KEY_DOWNLOADED to downloaded, KEY_TOTAL to total))
                     updateForeground(title, downloaded, total)
@@ -146,8 +150,8 @@ class DownloadWorker @AssistedInject constructor(
         val available = fileStore.availableBytes()
         if (available < needed) {
             throw DownloadException.DiskFull(
-                "Not enough storage: needs ${DownloadNotifications.formatBytes(needed)}, " +
-                    "${DownloadNotifications.formatBytes(available)} free"
+                "Not enough storage: needs ${NotificationText.formatBytes(needed)}, " +
+                    "${NotificationText.formatBytes(available)} free"
             )
         }
     }
@@ -158,7 +162,16 @@ class DownloadWorker @AssistedInject constructor(
         if (!force && now - lastForegroundUpdate < FOREGROUND_UPDATE_INTERVAL_MS) return
         lastForegroundUpdate = now
         try {
-            setForeground(notifications.foregroundInfo(downloadId, title, downloaded, total))
+            setForeground(
+                notifications.foregroundInfo(
+                    id = downloadId,
+                    title = title,
+                    downloaded = downloaded,
+                    total = total,
+                    bytesPerSecond = rate.bytesPerSecond,
+                    secondsLeft = rate.secondsLeft(downloaded, total),
+                )
+            )
         } catch (e: IllegalStateException) {
             // Android 12+ refuses to start a foreground service from the background in some cases.
             // The download still runs as normal background work.

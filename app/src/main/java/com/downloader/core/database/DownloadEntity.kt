@@ -85,6 +85,8 @@ data class DownloadGroupProgressRow(
     val downloadedBytes: Long,
     val knownTotalBytes: Long,
     val unknownSizes: Int,
+    /** Each file's own progress (0..1), summed. */
+    val fileFractionSum: Double,
 )
 
 fun DownloadGroupProgressRow.toGroup() = DownloadGroup(
@@ -97,5 +99,6 @@ fun DownloadGroupProgressRow.toGroup() = DownloadGroup(
     pausedFiles = pausedFiles,
     downloadedBytes = downloadedBytes,
     totalBytes = if (unknownSizes == 0) knownTotalBytes else null,
+    fileFractionSum = fileFractionSum,
     createdAt = createdAt,
 )

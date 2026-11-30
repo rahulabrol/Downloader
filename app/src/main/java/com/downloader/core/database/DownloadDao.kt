@@ -168,7 +168,9 @@ interface DownloadDao {
                 COALESCE(SUM(d.status = 'PAUSED'), 0) AS pausedFiles,
                 COALESCE(SUM(d.downloadedBytes), 0) AS downloadedBytes,
                 COALESCE(SUM(CASE WHEN d.totalBytes > 0 THEN d.totalBytes ELSE 0 END), 0) AS knownTotalBytes,
-                COALESCE(SUM(d.totalBytes <= 0 AND d.status != 'COMPLETED'), 0) AS unknownSizes
+                COALESCE(SUM(d.totalBytes <= 0 AND d.status != 'COMPLETED'), 0) AS unknownSizes,
+                COALESCE(SUM(CASE WHEN d.status = 'COMPLETED' THEN 1.0
+                    WHEN d.totalBytes > 0 THEN d.downloadedBytes * 1.0 / d.totalBytes ELSE 0 END), 0) AS fileFractionSum
             FROM download_groups g
             LEFT JOIN downloads d ON d.groupId = g.id AND d.status != 'CANCELLED'"""
     }

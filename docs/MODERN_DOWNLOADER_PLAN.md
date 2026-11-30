@@ -172,9 +172,15 @@ No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
 - ✅ Verified: 33 JVM tests, 29 instrumented tests (scheduler against a real DB: 20 downloads three at a time, priority, Wi-Fi loss, group progress/pause, migrations). On the emulator: a 20-file mixed batch never ran more than 3 at once; pausing the batch froze it, resuming restarted 3 with 206 responses, all 20 finished and the six 100 MB files have identical checksums; with Wi-Fi only on mobile data a download waited and started by itself once Wi-Fi returned.
 - Known: a download in WorkManager's retry backoff keeps its slot (at most 5 attempts).
 
-### Phase 4 — Notifications
-- [ ] Channels, per-download progress notification with actions, batch summary, completion/failure notifications, tap-to-open.
-- [ ] `POST_NOTIFICATIONS` runtime permission flow.
+### Phase 4 — Notifications ✅ done
+- [x] Two channels: "Downloads in progress" (silent) and "Finished downloads".
+- [x] Running download: progress, speed and time left (`TransferRateMeter`, smoothed), Pause / Cancel buttons.
+- [x] `NotificationCoordinator` watches Room, like the screens do: paused (Resume / Cancel), done (tap to open the file; app-storage files go through a `FileProvider`), failed (reason + Retry) for single downloads. The first snapshot after start only records state, so old results are not re-announced.
+- [x] Batches: one ongoing batch notification (Pause all / Resume all / Cancel), then a single "done" notice ("4 of 5 downloaded · 1 failed", Retry failed) instead of one per file. Batch progress counts each file's own progress while some sizes are unknown.
+- [x] `DownloadActionReceiver` (not exported) runs the buttons through `DownloadManager`.
+- [x] `POST_NOTIFICATIONS` asked the first time the user starts a download (Android 13+); without it downloads still work, silently.
+- ✅ Verified: 49 JVM tests (text, speed meter, transition rules), 34 instrumented tests (real notifications and their buttons). On the emulator: permission prompt on first download; progress with speed/time left; Pause → paused notice → Resume → Cancel from the shade; done notice opens the photo in Google Photos; 404 shows the reason with Retry; batch shows Pause all, pausing turns it into Resume all, Cancel clears it; finished batch shows one notice with Retry failed.
+- Found and fixed: making the batch notification a group summary hid its text and buttons, so it is a normal notification.
 
 ### Phase 5 — UI (Compose + Material 3)
 - [ ] Single-activity, Navigation Compose.

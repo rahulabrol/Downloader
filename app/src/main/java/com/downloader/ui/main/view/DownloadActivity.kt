@@ -54,6 +54,19 @@ class DownloadActivity : AppCompatActivity() {
         }
     }
 
+    // Android 13+: asked the first time the user starts a download, so the request has context.
+    // Downloads work either way; without it there are just no notifications.
+    private val requestNotificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private fun askForNotificationsIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     // Android 9 and below need this to write to the public folders; without it files go to the
     // app's own folder on shared storage instead.
     private val requestStoragePermission =
@@ -62,6 +75,7 @@ class DownloadActivity : AppCompatActivity() {
     private val downloaderAdapter by lazy {
         DownloaderAdapter(object : DownloaderAdapter.Listener {
             override fun onDownload(item: Example) {
+                askForNotificationsIfNeeded()
                 item.downloadUrl?.let(viewModel::download)
             }
             override fun onPause(download: Download) = viewModel.pause(download)
@@ -135,6 +149,7 @@ class DownloadActivity : AppCompatActivity() {
         val group: DownloadGroup? = viewModel.latestGroup.value
         when (item.itemId) {
             R.id.menu_download_all -> {
+                askForNotificationsIfNeeded()
                 viewModel.downloadAll(downloaderAdapter.urlList.mapNotNull { it.downloadUrl }, getString(R.string.download_all_batch_name))
                 return true
             }

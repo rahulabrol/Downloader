@@ -6,6 +6,7 @@ import androidx.work.Configuration
 import com.downloader.core.download.DownloadManager
 import com.downloader.core.download.DownloadScheduler
 import com.downloader.core.download.NetworkMonitor
+import com.downloader.core.notification.NotificationCoordinator
 import com.downloader.core.settings.SettingsRepository
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +28,7 @@ class DownloaderApp : Application(), Configuration.Provider {
     @Inject lateinit var scheduler: DownloadScheduler
     @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var networkMonitor: NetworkMonitor
+    @Inject lateinit var notificationCoordinator: NotificationCoordinator
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -40,6 +42,9 @@ class DownloaderApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        appScope.launch {
+            runCatching { notificationCoordinator.run() }.onFailure { Timber.e(it, "Notifications stopped") }
+        }
         appScope.launch {
             runCatching { downloadManager.reconcile() }
                 .onFailure { Timber.e(it, "Could not reschedule queued downloads") }

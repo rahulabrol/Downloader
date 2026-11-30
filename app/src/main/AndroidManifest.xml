@@ -35,6 +35,22 @@
             </intent-filter>
         </activity>
 
+        <!-- Pause / Resume / Cancel / Retry buttons on notifications. -->
+        <receiver
+            android:name=".core.notification.DownloadActionReceiver"
+            android:exported="false" />
+
+        <!-- Lets "tap to open" hand app-storage downloads to other apps. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- WorkManager's foreground service must declare the type used by DownloadWorker. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

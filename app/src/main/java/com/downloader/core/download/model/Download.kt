@@ -108,13 +108,18 @@ data class DownloadGroup(
     /** Sum of the known file sizes; null while any unfinished file's size is still unknown. */
     val totalBytes: Long?,
     val createdAt: Long,
+    /** Each file's own progress (0..1), summed; used while some sizes are unknown. */
+    val fileFractionSum: Double = completedFiles.toDouble(),
 ) {
-    /** By bytes when every size is known, otherwise by finished files. */
+    /**
+     * By bytes when every size is known. Otherwise each file counts equally, by its own progress,
+     * so the bar still moves while files whose size is not known yet wait in the queue.
+     */
     val progress: Float
         get() = when {
             totalFiles == 0 -> 0f
             totalBytes != null && totalBytes > 0 -> (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f)
-            else -> completedFiles.toFloat() / totalFiles
+            else -> (fileFractionSum / totalFiles).toFloat().coerceIn(0f, 1f)
         }
 }
 

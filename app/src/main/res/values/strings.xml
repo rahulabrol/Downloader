@@ -1,6 +1,22 @@
 <resources>
     <string name="app_name">Downloader</string>
     <string name="notification_channel_downloads">Downloads in progress</string>
+    <string name="notification_channel_finished">Finished downloads</string>
+    <string name="notification_paused">Paused · %1$s</string>
+    <string name="notification_completed">Downloaded · %1$s · tap to open</string>
+    <string name="notification_failed_title">Couldn\'t download %1$s</string>
+    <string name="notification_failed_unknown">Something went wrong</string>
+    <string name="notification_batch_progress">%1$d of %2$d downloaded</string>
+    <string name="notification_batch_paused">Paused · %1$d of %2$d downloaded</string>
+    <string name="notification_batch_done">%1$d files downloaded</string>
+    <string name="notification_batch_done_with_failures">%1$d of %2$d downloaded · %3$d failed</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_pause_all">Pause all</string>
+    <string name="action_resume_all">Resume all</string>
+    <string name="action_retry_failed">Retry failed</string>
     <string name="save_to">Save to</string>
     <string name="save_to_by_file_type">Pictures, Movies, Music or Download (by type)</string>
     <string name="save_to_downloads">Download folder</string>
