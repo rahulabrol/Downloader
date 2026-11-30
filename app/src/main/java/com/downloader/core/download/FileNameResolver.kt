@@ -12,12 +12,7 @@ object FileNameResolver {
     private const val FALLBACK = "download"
     private const val MAX_LENGTH = 120
 
-    fun resolve(
-        url: String,
-        contentDisposition: String? = null,
-        mimeType: String? = null,
-        requestedName: String? = null,
-    ): String {
+    fun resolve(url: String, contentDisposition: String? = null, mimeType: String? = null, requestedName: String? = null): String {
         val raw = requestedName?.takeIf { it.isNotBlank() }
             ?: contentDisposition?.let(::fileNameFromContentDisposition)
             ?: fileNameFromUrl(url)

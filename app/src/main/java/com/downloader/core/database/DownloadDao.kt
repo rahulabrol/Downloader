@@ -40,14 +40,14 @@ interface DownloadDao {
     /** RUNNING is accepted too: it means the previous worker's process died mid-download. */
     @Query(
         """UPDATE downloads SET status = 'RUNNING', errorMessage = NULL, tempPath = :tempPath,
-           updatedAt = :now WHERE id = :id AND status IN ('QUEUED', 'RUNNING') AND dispatched = 1"""
+           updatedAt = :now WHERE id = :id AND status IN ('QUEUED', 'RUNNING') AND dispatched = 1""",
     )
     suspend fun markRunning(id: Long, tempPath: String, now: Long): Int
 
     @Query(
         """UPDATE downloads SET fileName = :fileName, mimeType = :mimeType, category = :category,
            totalBytes = :totalBytes, etag = :etag, lastModified = :lastModified, updatedAt = :now
-           WHERE id = :id AND status = 'RUNNING'"""
+           WHERE id = :id AND status = 'RUNNING'""",
     )
     suspend fun updateMetadata(
         id: Long,
@@ -62,35 +62,29 @@ interface DownloadDao {
 
     @Query(
         """UPDATE downloads SET downloadedBytes = :downloadedBytes, totalBytes = :totalBytes,
-           bytesPerSecond = :bytesPerSecond, updatedAt = :now WHERE id = :id AND status = 'RUNNING'"""
+           bytesPerSecond = :bytesPerSecond, updatedAt = :now WHERE id = :id AND status = 'RUNNING'""",
     )
-    suspend fun updateProgress(
-        id: Long,
-        downloadedBytes: Long,
-        totalBytes: Long,
-        now: Long,
-        bytesPerSecond: Double? = null,
-    ): Int
+    suspend fun updateProgress(id: Long, downloadedBytes: Long, totalBytes: Long, now: Long, bytesPerSecond: Double? = null): Int
 
     /** PAUSED is accepted too: a pause that lands after the last byte should not lose the file. */
     @Query(
         """UPDATE downloads SET status = 'COMPLETED', destinationUri = :destinationUri,
            fileName = :fileName, downloadedBytes = :totalBytes, totalBytes = :totalBytes,
            tempPath = NULL, errorMessage = NULL, dispatched = 0, completedAt = :now, updatedAt = :now
-           WHERE id = :id AND status IN ('RUNNING', 'PAUSED')"""
+           WHERE id = :id AND status IN ('RUNNING', 'PAUSED')""",
     )
     suspend fun markCompleted(id: Long, destinationUri: String, fileName: String, totalBytes: Long, now: Long): Int
 
     /** A retryable failure: back to the queue, keeping its slot and partial bytes while WorkManager backs off. */
     @Query(
         """UPDATE downloads SET status = 'QUEUED', errorMessage = :error, retryCount = retryCount + 1,
-           updatedAt = :now WHERE id = :id AND status = 'RUNNING'"""
+           updatedAt = :now WHERE id = :id AND status = 'RUNNING'""",
     )
     suspend fun markRetrying(id: Long, error: String?, now: Long): Int
 
     @Query(
         """UPDATE downloads SET status = 'FAILED', errorMessage = :error, dispatched = 0, updatedAt = :now
-           WHERE id = :id AND status = 'RUNNING'"""
+           WHERE id = :id AND status = 'RUNNING'""",
     )
     suspend fun markFailed(id: Long, error: String?, now: Long): Int
 
@@ -106,7 +100,7 @@ interface DownloadDao {
 
     @Query(
         """UPDATE downloads SET status = 'QUEUED', errorMessage = NULL, retryCount = 0, dispatched = 0,
-           updatedAt = :now WHERE id = :id AND status IN ('FAILED', 'CANCELLED')"""
+           updatedAt = :now WHERE id = :id AND status IN ('FAILED', 'CANCELLED')""",
     )
     suspend fun resetForRetry(id: Long, now: Long): Int
 
@@ -132,7 +126,7 @@ interface DownloadDao {
     /** Rows waiting for a slot, in the order they should get one. */
     @Query(
         """SELECT * FROM downloads WHERE dispatched = 0 AND status = 'QUEUED'
-           ORDER BY priority DESC, createdAt ASC, id ASC"""
+           ORDER BY priority DESC, createdAt ASC, id ASC""",
     )
     suspend fun getWaiting(): List<DownloadEntity>
 
@@ -142,7 +136,7 @@ interface DownloadDao {
     /** Takes a slot back (e.g. a Wi-Fi-only download after Wi-Fi was lost). */
     @Query(
         """UPDATE downloads SET dispatched = 0, status = 'QUEUED', updatedAt = :now
-           WHERE id = :id AND status IN ('QUEUED', 'RUNNING')"""
+           WHERE id = :id AND status IN ('QUEUED', 'RUNNING')""",
     )
     suspend fun undispatch(id: Long, now: Long): Int
 
@@ -157,13 +151,13 @@ interface DownloadDao {
 
     @Query(
         """UPDATE downloads SET status = :to, dispatched = 0, updatedAt = :now
-           WHERE groupId = :groupId AND status IN (:from)"""
+           WHERE groupId = :groupId AND status IN (:from)""",
     )
     suspend fun transitionGroup(groupId: Long, from: List<DownloadStatus>, to: DownloadStatus, now: Long): Int
 
     @Query(
         """UPDATE downloads SET status = 'QUEUED', errorMessage = NULL, retryCount = 0, dispatched = 0,
-           updatedAt = :now WHERE groupId = :groupId AND status = 'FAILED'"""
+           updatedAt = :now WHERE groupId = :groupId AND status = 'FAILED'""",
     )
     suspend fun retryFailedInGroup(groupId: Long, now: Long): Int
 

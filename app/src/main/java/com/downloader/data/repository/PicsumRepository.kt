@@ -7,10 +7,10 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.downloader.data.api.ApiService
 import com.downloader.data.model.PicsumPhoto
-import kotlinx.coroutines.flow.Flow
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
 
 /** The picsum photo list for Browse, loaded a page at a time. */
 @Singleton
@@ -26,10 +26,7 @@ class PicsumRepository @Inject constructor(private val api: ApiService) {
     }
 }
 
-class PicsumPagingSource(
-    private val api: ApiService,
-    private val pageSize: Int,
-) : PagingSource<Int, PicsumPhoto>() {
+class PicsumPagingSource(private val api: ApiService, private val pageSize: Int) : PagingSource<Int, PicsumPhoto>() {
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, PicsumPhoto> {
         val page = params.key ?: FIRST_PAGE
@@ -47,10 +44,9 @@ class PicsumPagingSource(
         }
     }
 
-    override fun getRefreshKey(state: PagingState<Int, PicsumPhoto>): Int? =
-        state.anchorPosition?.let { anchor ->
-            state.closestPageToPosition(anchor)?.let { it.prevKey?.plus(1) ?: it.nextKey?.minus(1) }
-        }
+    override fun getRefreshKey(state: PagingState<Int, PicsumPhoto>): Int? = state.anchorPosition?.let { anchor ->
+        state.closestPageToPosition(anchor)?.let { it.prevKey?.plus(1) ?: it.nextKey?.minus(1) }
+    }
 
     private companion object {
         const val FIRST_PAGE = 1

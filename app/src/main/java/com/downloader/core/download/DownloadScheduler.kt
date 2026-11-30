@@ -5,12 +5,12 @@ import com.downloader.core.database.DownloadEntity
 import com.downloader.core.download.model.DownloadStatus
 import com.downloader.core.download.model.NetworkPolicy
 import com.downloader.core.download.model.SchedulingConfig
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** Starts and stops the background work for one download. Backed by WorkManager in the app. */
 interface WorkScheduler {
@@ -83,8 +83,7 @@ class DownloadScheduler @Inject constructor(
         dispatch()
     }
 
-    private fun needsUnmetered(row: DownloadEntity, cfg: SchedulingConfig) =
-        DispatchPlanner.needsUnmetered(row.networkPolicy, cfg)
+    private fun needsUnmetered(row: DownloadEntity, cfg: SchedulingConfig) = DispatchPlanner.needsUnmetered(row.networkPolicy, cfg)
 }
 
 /** The pure part of scheduling, kept separate so it is tested on the JVM. */
@@ -92,19 +91,13 @@ object DispatchPlanner {
 
     data class Plan(val stop: List<Long>, val start: List<DownloadEntity>)
 
-    fun needsUnmetered(policy: NetworkPolicy, cfg: SchedulingConfig) =
-        cfg.wifiOnly || policy == NetworkPolicy.UNMETERED_ONLY
+    fun needsUnmetered(policy: NetworkPolicy, cfg: SchedulingConfig) = cfg.wifiOnly || policy == NetworkPolicy.UNMETERED_ONLY
 
     /**
      * @param dispatched rows currently holding a slot
      * @param waiting queued rows without a slot, already in priority order
      */
-    fun plan(
-        dispatched: List<DownloadEntity>,
-        waiting: List<DownloadEntity>,
-        cfg: SchedulingConfig,
-        unmetered: Boolean,
-    ): Plan {
+    fun plan(dispatched: List<DownloadEntity>, waiting: List<DownloadEntity>, cfg: SchedulingConfig, unmetered: Boolean): Plan {
         val canRun = { row: DownloadEntity -> unmetered || !needsUnmetered(row.networkPolicy, cfg) }
         val stop = dispatched.filterNot(canRun).map { it.id }
         val max = cfg.maxConcurrent.coerceIn(SchedulingConfig.ALLOWED_MAX_CONCURRENT)

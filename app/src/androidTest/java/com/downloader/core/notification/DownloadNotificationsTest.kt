@@ -12,6 +12,7 @@ import com.downloader.core.download.model.Download
 import com.downloader.core.download.model.DownloadCategory
 import com.downloader.core.download.model.DownloadGroup
 import com.downloader.core.download.model.DownloadStatus
+import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -19,7 +20,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /** Posts real notifications on the device and reads them back from the system. */
 @RunWith(AndroidJUnit4::class)
@@ -82,7 +82,10 @@ class DownloadNotificationsTest {
     }
 
     @Test fun completedAppStorageFileOpensThroughTheFileProvider() {
-        val file = File(context.filesDir, "downloads/Documents/notify-test.pdf").apply { parentFile!!.mkdirs(); writeText("x") }
+        val file = File(context.filesDir, "downloads/Documents/notify-test.pdf").apply {
+            parentFile!!.mkdirs()
+            writeText("x")
+        }
         notifications.showCompleted(download(baseId + 2, DownloadStatus.COMPLETED, uri = Uri.fromFile(file).toString()))
         assertNotNull(posted(DownloadNotifications.statusId(baseId + 2))!!.contentIntent)
         file.delete()

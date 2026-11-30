@@ -10,7 +10,8 @@ enum class StatusFilter(val label: String) {
     ALL("All"),
     ACTIVE("Active"),
     DONE("Done"),
-    FAILED("Failed");
+    FAILED("Failed"),
+    ;
 
     fun matches(status: DownloadStatus) = when (this) {
         ALL -> status != DownloadStatus.CANCELLED
@@ -60,13 +61,17 @@ object DownloadsLogic {
         val counts = StatusFilter.entries.associateWith { f -> visible.count { f.matches(it.status) } }
         val items = visible.filter { filter.status.matches(it.status) && (filter.category == null || it.category == filter.category) }
         val showBatches = filter.status == StatusFilter.ALL || filter.status == StatusFilter.ACTIVE
-        val batches = if (!showBatches) emptyList() else groups
-            .filter { it.totalFiles > 0 && it.activeFiles + it.pausedFiles > 0 }
-            .map { group ->
-                val speed = visible.filter { it.groupId == group.id && it.status == DownloadStatus.RUNNING }
-                    .mapNotNull { it.bytesPerSecond }
-                BatchCard(group, speed.takeIf { it.isNotEmpty() }?.sum())
-            }
+        val batches = if (!showBatches) {
+            emptyList()
+        } else {
+            groups
+                .filter { it.totalFiles > 0 && it.activeFiles + it.pausedFiles > 0 }
+                .map { group ->
+                    val speed = visible.filter { it.groupId == group.id && it.status == DownloadStatus.RUNNING }
+                        .mapNotNull { it.bytesPerSecond }
+                    BatchCard(group, speed.takeIf { it.isNotEmpty() }?.sum())
+                }
+        }
         return DownloadsUiState(
             items = items,
             batches = batches,

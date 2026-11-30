@@ -49,7 +49,9 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable data object DownloadsRoute
+
 @Serializable data object BrowseRoute
+
 @Serializable data object SettingsRoute
 
 /**

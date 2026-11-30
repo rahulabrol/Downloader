@@ -8,6 +8,8 @@ import com.downloader.core.download.model.DownloadCategory
 import com.downloader.core.download.model.DownloadGroup
 import com.downloader.di.module.ApplicationScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -18,8 +20,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
-import javax.inject.Inject
 
 @HiltViewModel
 class DownloadsViewModel @Inject constructor(

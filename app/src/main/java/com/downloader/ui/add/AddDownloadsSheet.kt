@@ -91,7 +91,12 @@ fun AddDownloadsSheet(
             onDestinationChange = viewModel::setDestination,
             onPickFolder = { pickFolder.launch(null) },
             onWifiOnlyChange = viewModel::setWifiOnly,
-            onCancel = { scope.launch { sheetState.hide(); onDismiss() } },
+            onCancel = {
+                scope.launch {
+                    sheetState.hide()
+                    onDismiss()
+                }
+            },
             onSubmit = viewModel::submit,
         )
     }

@@ -102,11 +102,13 @@ fun BrowseScreen(
             refresh is LoadState.Loading && photos.itemCount == 0 -> CenteredMessage(Modifier.padding(padding)) {
                 CircularProgressIndicator()
             }
+
             refresh is LoadState.Error && photos.itemCount == 0 -> CenteredMessage(Modifier.padding(padding)) {
                 Text("Couldn't load photos. Check your connection.", textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = photos::retry) { Text("Try again") }
             }
+
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 160.dp),
                 contentPadding = PaddingValues(12.dp),
@@ -180,6 +182,7 @@ fun PhotoTile(photo: PicsumPhoto, download: Download?, selected: Boolean, onClic
         )
         when (download?.status) {
             DownloadStatus.COMPLETED -> Badge("Saved", Modifier.align(Alignment.TopStart))
+
             DownloadStatus.QUEUED, DownloadStatus.RUNNING -> Box(
                 Modifier.align(Alignment.TopStart).padding(6.dp).size(28.dp)
                     .background(Color.Black.copy(alpha = 0.45f), CircleShape),
@@ -187,11 +190,14 @@ fun PhotoTile(photo: PicsumPhoto, download: Download?, selected: Boolean, onClic
             ) {
                 val progress = download.progress
                 if (progress != null) {
-                    CircularProgressIndicator(progress = { progress }, color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(20.dp))
+                    CircularProgressIndicator(progress = {
+                        progress
+                    }, color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(20.dp))
                 } else {
                     CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(20.dp))
                 }
             }
+
             else -> Unit
         }
         SelectionDot(selected, Modifier.align(Alignment.TopEnd))

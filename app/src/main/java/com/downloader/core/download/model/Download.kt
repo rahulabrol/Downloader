@@ -7,7 +7,8 @@ enum class DownloadStatus {
     PAUSED,
     COMPLETED,
     FAILED,
-    CANCELLED;
+    CANCELLED,
+    ;
 
     val isActive: Boolean get() = this == QUEUED || this == RUNNING
 }
@@ -52,8 +53,11 @@ fun Destination.toSaveLocation(): Pair<SaveLocation, String?> = when (this) {
 
 fun destinationOf(location: SaveLocation, folderUri: String?): Destination = when (location) {
     SaveLocation.BY_FILE_TYPE -> Destination.ByFileType
+
     SaveLocation.DOWNLOADS -> Destination.Downloads
+
     SaveLocation.APP_STORAGE -> Destination.AppStorage
+
     // A folder row without its URI can only come from a bad write; fall back to the default.
     SaveLocation.CUSTOM_FOLDER -> folderUri?.let(Destination::Folder) ?: Destination.ByFileType
 }

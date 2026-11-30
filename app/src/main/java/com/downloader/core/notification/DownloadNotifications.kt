@@ -17,9 +17,9 @@ import com.downloader.core.download.model.Download
 import com.downloader.core.download.model.DownloadGroup
 import com.downloader.ui.MainActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
-import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+import timber.log.Timber
 
 /**
  * Builds and posts every notification the app shows.
@@ -28,9 +28,7 @@ import javax.inject.Singleton
  * service), download status (paused/done/failed), batch progress, batch finished.
  */
 @Singleton
-class DownloadNotifications @Inject constructor(
-    @ApplicationContext private val context: Context,
-) {
+class DownloadNotifications @Inject constructor(@ApplicationContext private val context: Context) {
     private val manager = NotificationManagerCompat.from(context)
 
     fun ensureChannels() {
@@ -48,7 +46,7 @@ class DownloadNotifications @Inject constructor(
                     context.getString(R.string.notification_channel_finished),
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ),
-            )
+            ),
         )
     }
 
@@ -95,7 +93,7 @@ class DownloadNotifications @Inject constructor(
                 .setSmallIcon(R.drawable.ic_download)
                 .setContentTitle(displayName(download))
                 .setContentText(
-                    context.getString(R.string.notification_paused, NotificationText.progress(download.downloadedBytes, total, null, null))
+                    context.getString(R.string.notification_paused, NotificationText.progress(download.downloadedBytes, total, null, null)),
                 )
                 .setProgress(100, NotificationText.percent(download.downloadedBytes, total), false)
                 .setContentIntent(openApp())
@@ -152,8 +150,9 @@ class DownloadNotifications @Inject constructor(
             .setContentText(
                 context.getString(
                     if (paused) R.string.notification_batch_paused else R.string.notification_batch_progress,
-                    group.completedFiles, group.totalFiles,
-                )
+                    group.completedFiles,
+                    group.totalFiles,
+                ),
             )
             .setProgress(100, (group.progress * 100).toInt(), false)
             .setContentIntent(openApp())
@@ -214,13 +213,12 @@ class DownloadNotifications @Inject constructor(
     )
 
     /** Opens the saved file in whatever app handles its type. */
-    private fun openFile(downloadId: Long, uriString: String, mimeType: String?): PendingIntent =
-        PendingIntent.getActivity(
-            context,
-            requestCode("open", downloadId),
-            FileIntents.view(context, uriString, mimeType),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+    private fun openFile(downloadId: Long, uriString: String, mimeType: String?): PendingIntent = PendingIntent.getActivity(
+        context,
+        requestCode("open", downloadId),
+        FileIntents.view(context, uriString, mimeType),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     private fun action(action: String, downloadId: Long) = broadcast(action, downloadId, DownloadActionReceiver.EXTRA_ID)
 

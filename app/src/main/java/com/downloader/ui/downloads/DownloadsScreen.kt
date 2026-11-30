@@ -101,11 +101,7 @@ interface DownloadsActions {
 }
 
 @Composable
-fun DownloadsScreen(
-    snackbarHostState: SnackbarHostState,
-    onAdd: () -> Unit,
-    viewModel: DownloadsViewModel = hiltViewModel(),
-) {
+fun DownloadsScreen(snackbarHostState: SnackbarHostState, onAdd: () -> Unit, viewModel: DownloadsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -164,11 +160,7 @@ fun DownloadsScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DownloadsContent(
-    state: DownloadsUiState,
-    actions: DownloadsActions,
-    snackbarHost: @Composable () -> Unit = {},
-) {
+fun DownloadsContent(state: DownloadsUiState, actions: DownloadsActions, snackbarHost: @Composable () -> Unit = {}) {
     var confirmRemove by remember { mutableStateOf(false) }
     var batchToCancel by remember { mutableStateOf<BatchCard?>(null) }
 
@@ -211,7 +203,9 @@ fun DownloadsContent(
             FilterRow(state, actions)
             when {
                 state.loading -> Unit
+
                 state.items.isEmpty() && state.batches.isEmpty() -> EmptyState(state.filter)
+
                 else -> LazyColumn(
                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -249,7 +243,10 @@ fun DownloadsContent(
             title = { Text("Cancel ${card.group.name}?") },
             text = { Text("Files that haven't finished will stop and their partial data is deleted. Finished files stay.") },
             confirmButton = {
-                TextButton(onClick = { actions.onBatchCancel(card); batchToCancel = null }) { Text("Cancel batch") }
+                TextButton(onClick = {
+                    actions.onBatchCancel(card)
+                    batchToCancel = null
+                }) { Text("Cancel batch") }
             },
             dismissButton = { TextButton(onClick = { batchToCancel = null }) { Text("Keep downloading") } },
         )
@@ -299,8 +296,11 @@ private fun EmptyState(filter: DownloadsFilter) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            if (all) "Tap Add to paste links, share a link to Downloader from another app, or pick photos in Browse."
-            else "No downloads match this filter.",
+            if (all) {
+                "Tap Add to paste links, share a link to Downloader from another app, or pick photos in Browse."
+            } else {
+                "No downloads match this filter."
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -395,8 +395,11 @@ fun DownloadRow(download: Download, selected: Boolean, selecting: Boolean, actio
                 Text(
                     DownloadsLogic.statusLine(download),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (download.status == DownloadStatus.FAILED) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (download.status == DownloadStatus.FAILED) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -413,13 +416,18 @@ private fun ProgressLine(download: Download) {
     val modifier = Modifier.fillMaxWidth().padding(top = 6.dp, end = 8.dp)
     when (download.status) {
         DownloadStatus.RUNNING ->
-            if (progress != null) LinearProgressIndicator(progress = { progress }, modifier = modifier)
-            else LinearProgressIndicator(modifier = modifier)
+            if (progress != null) {
+                LinearProgressIndicator(progress = { progress }, modifier = modifier)
+            } else {
+                LinearProgressIndicator(modifier = modifier)
+            }
+
         DownloadStatus.PAUSED -> LinearProgressIndicator(
             progress = { progress ?: 0f },
             modifier = modifier,
             color = MaterialTheme.colorScheme.outline,
         )
+
         else -> Unit
     }
 }

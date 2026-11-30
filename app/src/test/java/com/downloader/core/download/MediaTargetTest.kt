@@ -5,11 +5,11 @@ import com.downloader.core.download.model.DownloadCategory
 import com.downloader.core.download.model.SaveLocation
 import com.downloader.core.download.model.destinationOf
 import com.downloader.core.download.model.toSaveLocation
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 class MediaTargetTest {
 

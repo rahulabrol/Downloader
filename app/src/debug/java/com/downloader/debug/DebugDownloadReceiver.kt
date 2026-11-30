@@ -7,11 +7,11 @@ import com.downloader.core.download.DownloadManager
 import com.downloader.core.download.model.Destination
 import com.downloader.core.download.model.DownloadRequest
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import javax.inject.Inject
 
 /**
  * Debug-only hook for testing downloads from the command line:
@@ -44,17 +44,24 @@ class DebugDownloadReceiver : BroadcastReceiver() {
                         val id = downloadManager.enqueue(DownloadRequest(url, destination = destination))
                         Timber.i("Debug enqueue %s → id %d", url, id)
                     }
+
                     "com.downloader.debug.ENQUEUE_BATCH" -> {
                         val urls = intent.getStringExtra("urls")?.split(',')?.filter { it.isNotBlank() } ?: return@launch
                         val name = intent.getStringExtra("name") ?: "Batch"
                         val groupId = downloadManager.enqueueAll(urls.map { DownloadRequest(it) }, name)
                         Timber.i("Debug batch of %d → group %d", urls.size, groupId)
                     }
+
                     "com.downloader.debug.PAUSE_GROUP" -> downloadManager.pauseGroup(intent.getLongExtra("group", -1))
+
                     "com.downloader.debug.RESUME_GROUP" -> downloadManager.resumeGroup(intent.getLongExtra("group", -1))
+
                     "com.downloader.debug.CANCEL_GROUP" -> downloadManager.cancelGroup(intent.getLongExtra("group", -1))
+
                     "com.downloader.debug.PAUSE" -> downloadManager.pause(id)
+
                     "com.downloader.debug.RESUME" -> downloadManager.resume(id)
+
                     "com.downloader.debug.CANCEL" -> downloadManager.cancel(id)
                 }
             } catch (e: Exception) {

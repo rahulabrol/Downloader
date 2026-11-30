@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import com.downloader.core.download.model.Destination
 import com.downloader.core.download.model.DownloadCategory
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -21,7 +22,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /** Real saves on the device. Every file a test creates is deleted again in [tearDown]. */
 @RunWith(AndroidJUnit4::class)
@@ -34,8 +34,10 @@ class AndroidFileStoreTest {
 
     @After fun tearDown() = runTest { saved.forEach { store.delete(it) } }
 
-    private fun part(id: Long, bytes: ByteArray): File =
-        store.partFileFor(id).apply { parentFile!!.mkdirs(); writeBytes(bytes) }
+    private fun part(id: Long, bytes: ByteArray): File = store.partFileFor(id).apply {
+        parentFile!!.mkdirs()
+        writeBytes(bytes)
+    }
 
     private suspend fun save(
         id: Long,
@@ -52,15 +54,15 @@ class AndroidFileStoreTest {
         }
     }
 
-    private fun readBack(uri: String): ByteArray =
-        context.contentResolver.openInputStream(uri.toUri())!!.use { it.readBytes() }
+    private fun readBack(uri: String): ByteArray = context.contentResolver.openInputStream(uri.toUri())!!.use { it.readBytes() }
 
     private fun relativePath(uri: String): String? =
         context.contentResolver.query(uri.toUri(), arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0) else null }
 
     @SdkSuppress(minSdkVersion = 29)
-    @Test fun imageGoesToPicturesThroughMediaStore() = runTest {
+    @Test
+    fun imageGoesToPicturesThroughMediaStore() = runTest {
         val bytes = ByteArray(5000) { it.toByte() }
         val result = save(1, "photo-$stamp.jpg", "image/jpeg", DownloadCategory.IMAGE, Destination.ByFileType, bytes)
 
@@ -71,7 +73,8 @@ class AndroidFileStoreTest {
     }
 
     @SdkSuppress(minSdkVersion = 29)
-    @Test fun documentGoesToDownload() = runTest {
+    @Test
+    fun documentGoesToDownload() = runTest {
         val result = save(2, "report-$stamp.pdf", "application/pdf", DownloadCategory.DOCUMENT, Destination.ByFileType)
 
         assertEquals("Download/Downloader/", relativePath(result.uri))
@@ -79,14 +82,16 @@ class AndroidFileStoreTest {
     }
 
     @SdkSuppress(minSdkVersion = 29)
-    @Test fun downloadsDestinationOverridesTheTypeFolder() = runTest {
+    @Test
+    fun downloadsDestinationOverridesTheTypeFolder() = runTest {
         val result = save(3, "clip-$stamp.mp4", "video/mp4", DownloadCategory.VIDEO, Destination.Downloads)
 
         assertEquals("Download/Downloader/", relativePath(result.uri))
     }
 
     @SdkSuppress(minSdkVersion = 29)
-    @Test fun clashingNamesAreKeptApart() = runTest {
+    @Test
+    fun clashingNamesAreKeptApart() = runTest {
         val first = save(4, "same-$stamp.txt", "text/plain", DownloadCategory.DOCUMENT, Destination.ByFileType)
         val second = save(5, "same-$stamp.txt", "text/plain", DownloadCategory.DOCUMENT, Destination.ByFileType)
 
@@ -95,7 +100,8 @@ class AndroidFileStoreTest {
     }
 
     @SdkSuppress(minSdkVersion = 29)
-    @Test fun sameNameSavedConcurrentlyGetsTwoEntries() = runTest {
+    @Test
+    fun sameNameSavedConcurrentlyGetsTwoEntries() = runTest {
         // Regression: two saves of one name finishing together used to share a MediaStore entry.
         val results = coroutineScope {
             (0 until 4).map { i ->
@@ -109,10 +115,13 @@ class AndroidFileStoreTest {
     }
 
     @SdkSuppress(minSdkVersion = 29)
-    @Test fun unknownImageTypeFallsBackToDownload() = runTest {
+    @Test
+    fun unknownImageTypeFallsBackToDownload() = runTest {
         val result = save(6, "odd-$stamp.xyz", "image/x-made-up", DownloadCategory.IMAGE, Destination.ByFileType)
 
-        assertTrue(relativePath(result.uri)!!.startsWith("Download/Downloader") || relativePath(result.uri)!!.startsWith("Pictures/Downloader"))
+        assertTrue(
+            relativePath(result.uri)!!.startsWith("Download/Downloader") || relativePath(result.uri)!!.startsWith("Pictures/Downloader"),
+        )
         assertArrayEquals("hello odd-$stamp.xyz".toByteArray(), readBack(result.uri))
     }
 
@@ -125,7 +134,8 @@ class AndroidFileStoreTest {
     }
 
     @SdkSuppress(minSdkVersion = 29)
-    @Test fun deleteRemovesASharedFile() = runTest {
+    @Test
+    fun deleteRemovesASharedFile() = runTest {
         val result = save(8, "gone-$stamp.txt", "text/plain", DownloadCategory.DOCUMENT, Destination.ByFileType)
         store.delete(result.uri)
         saved.remove(result.uri)

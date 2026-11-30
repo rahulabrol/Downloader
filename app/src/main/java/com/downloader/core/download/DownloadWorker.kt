@@ -12,12 +12,12 @@ import com.downloader.core.notification.DownloadNotifications
 import com.downloader.core.notification.NotificationText
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.IOException
 
 /**
  * Runs one download: Room row → HttpDownloader → FileStore → Room row.
@@ -46,13 +46,12 @@ class DownloadWorker @AssistedInject constructor(
 
     // The lock makes a resumed worker wait until a just-stopped worker for the same row has unwound,
     // so two workers never write the same .part file.
-    override suspend fun doWork(): Result =
-        try {
-            locks.of(downloadId).withLock { run() }
-        } finally {
-            // This download may have freed its slot (finished, failed, paused): start the next one.
-            withContext(NonCancellable) { scheduler.dispatch() }
-        }
+    override suspend fun doWork(): Result = try {
+        locks.of(downloadId).withLock { run() }
+    } finally {
+        // This download may have freed its slot (finished, failed, paused): start the next one.
+        withContext(NonCancellable) { scheduler.dispatch() }
+    }
 
     private suspend fun run(): Result {
         val partFile = fileStore.partFileFor(downloadId)
@@ -151,7 +150,7 @@ class DownloadWorker @AssistedInject constructor(
         if (available < needed) {
             throw DownloadException.DiskFull(
                 "Not enough storage: needs ${NotificationText.formatBytes(needed)}, " +
-                    "${NotificationText.formatBytes(available)} free"
+                    "${NotificationText.formatBytes(available)} free",
             )
         }
     }
@@ -170,7 +169,7 @@ class DownloadWorker @AssistedInject constructor(
                     total = total,
                     bytesPerSecond = rate.bytesPerSecond,
                     secondsLeft = rate.secondsLeft(downloaded, total),
-                )
+                ),
             )
         } catch (e: IllegalStateException) {
             // Android 12+ refuses to start a foreground service from the background in some cases.
@@ -179,9 +178,8 @@ class DownloadWorker @AssistedInject constructor(
         }
     }
 
-    private fun displayName(entity: DownloadEntity?): String =
-        entity?.fileName ?: entity?.requestedFileName
-            ?: entity?.url?.let { FileNameResolver.fileNameFromUrl(it) } ?: "Download"
+    private fun displayName(entity: DownloadEntity?): String = entity?.fileName ?: entity?.requestedFileName
+        ?: entity?.url?.let { FileNameResolver.fileNameFromUrl(it) } ?: "Download"
 
     private fun now() = System.currentTimeMillis()
 
@@ -191,6 +189,7 @@ class DownloadWorker @AssistedInject constructor(
         const val KEY_TOTAL = "total"
         const val MAX_ATTEMPTS = 5
         private const val FOREGROUND_UPDATE_INTERVAL_MS = 1_000L
+
         /** Headroom so a download never fills the device to the last byte. */
         private const val SPACE_MARGIN_BYTES = 50L * 1024 * 1024
     }

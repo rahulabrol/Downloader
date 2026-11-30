@@ -66,28 +66,36 @@ data class CategoryColors(
 }
 
 private val LightCategoryColors = CategoryColors(
-    image = Color(0xFF2F7FD1), video = Color(0xFFB34FC4), audio = Color(0xFF1F9A85),
-    document = Color(0xFFD0532F), archive = Color(0xFF8A6D2F), apk = Color(0xFF3F8F3A), other = Color(0xFF66737F),
+    image = Color(0xFF2F7FD1),
+    video = Color(0xFFB34FC4),
+    audio = Color(0xFF1F9A85),
+    document = Color(0xFFD0532F),
+    archive = Color(0xFF8A6D2F),
+    apk = Color(0xFF3F8F3A),
+    other = Color(0xFF66737F),
 )
 private val DarkCategoryColors = CategoryColors(
-    image = Color(0xFF3D86D6), video = Color(0xFFA65AB8), audio = Color(0xFF23907D),
-    document = Color(0xFFC65A38), archive = Color(0xFF8C7038), apk = Color(0xFF3E8A3A), other = Color(0xFF5E6B77),
+    image = Color(0xFF3D86D6),
+    video = Color(0xFFA65AB8),
+    audio = Color(0xFF23907D),
+    document = Color(0xFFC65A38),
+    archive = Color(0xFF8C7038),
+    apk = Color(0xFF3E8A3A),
+    other = Color(0xFF5E6B77),
 )
 
 val LocalCategoryColors = staticCompositionLocalOf { LightCategoryColors }
 
 @Composable
-fun DownloaderTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit,
-) {
+fun DownloaderTheme(darkTheme: Boolean = isSystemInDarkTheme(), dynamicColor: Boolean = true, content: @Composable () -> Unit) {
     val colors = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
+
         darkTheme -> DarkColors
+
         else -> LightColors
     }
     androidx.compose.runtime.CompositionLocalProvider(

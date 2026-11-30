@@ -86,8 +86,22 @@ class DownloadsLogicTest {
         )
         assertEquals("Queued", DownloadsLogic.statusLine(download(1, DownloadStatus.QUEUED)))
         assertEquals("Retrying soon · timeout", DownloadsLogic.statusLine(download(1, DownloadStatus.QUEUED, error = "timeout")))
-        assertEquals("Failed · Server returned 404", DownloadsLogic.statusLine(download(1, DownloadStatus.FAILED, error = "Server returned 404")))
-        assertEquals("2.0 MB · Video", DownloadsLogic.statusLine(download(1, DownloadStatus.COMPLETED, DownloadCategory.VIDEO, total = 2L shl 20)))
+        assertEquals(
+            "Failed · Server returned 404",
+            DownloadsLogic.statusLine(download(1, DownloadStatus.FAILED, error = "Server returned 404")),
+        )
+        assertEquals(
+            "2.0 MB · Video",
+            DownloadsLogic.statusLine(
+                download(
+                    1,
+                    DownloadStatus.COMPLETED,
+                    DownloadCategory.VIDEO,
+                    total =
+                        2L shl 20,
+                ),
+            ),
+        )
     }
 
     @Test fun `batch line shows files, speed, percent and failures`() {

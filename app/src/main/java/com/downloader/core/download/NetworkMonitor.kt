@@ -6,18 +6,16 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** Whether the current network is unmetered (Wi-Fi, Ethernet, unlimited plans), and when that changes. */
 @Singleton
-class NetworkMonitor @Inject constructor(
-    @ApplicationContext context: Context,
-) : NetworkStatus {
+class NetworkMonitor @Inject constructor(@ApplicationContext context: Context) : NetworkStatus {
 
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 
@@ -42,8 +40,9 @@ class NetworkMonitor @Inject constructor(
         awaitClose { connectivity.unregisterNetworkCallback(callback) }
     }.distinctUntilChanged()
 
-    private fun isUnmetered(caps: NetworkCapabilities): Boolean =
-        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ||
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED))
+    private fun isUnmetered(caps: NetworkCapabilities): Boolean = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ||
+        (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED)
+            )
 }

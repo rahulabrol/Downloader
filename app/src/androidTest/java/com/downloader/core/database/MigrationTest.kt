@@ -22,7 +22,7 @@ class MigrationTest {
             execSQL(
                 """INSERT INTO downloads (url, category, totalBytes, downloadedBytes, status, retryCount,
                    headers, networkPolicy, priority, createdAt, updatedAt)
-                   VALUES ('https://x.org/a.pdf', 'DOCUMENT', 100, 40, 'PAUSED', 0, '{}', 'ANY', 0, 1, 1)"""
+                   VALUES ('https://x.org/a.pdf', 'DOCUMENT', 100, 40, 'PAUSED', 0, '{}', 'ANY', 0, 1, 1)""",
             )
             close()
         }
@@ -44,7 +44,7 @@ class MigrationTest {
             execSQL(
                 """INSERT INTO downloads (url, category, totalBytes, downloadedBytes, status, retryCount,
                    headers, networkPolicy, priority, saveLocation, createdAt, updatedAt)
-                   VALUES ('https://x.org/a.pdf', 'DOCUMENT', 100, 40, 'QUEUED', 0, '{}', 'ANY', 0, 'DOWNLOADS', 1, 1)"""
+                   VALUES ('https://x.org/a.pdf', 'DOCUMENT', 100, 40, 'QUEUED', 0, '{}', 'ANY', 0, 'DOWNLOADS', 1, 1)""",
             )
             close()
         }
@@ -64,7 +64,7 @@ class MigrationTest {
             execSQL(
                 """INSERT INTO downloads (url, category, totalBytes, downloadedBytes, status, retryCount,
                    headers, networkPolicy, priority, saveLocation, dispatched, createdAt, updatedAt)
-                   VALUES ('https://x.org/a.pdf', 'DOCUMENT', 100, 40, 'RUNNING', 0, '{}', 'ANY', 0, 'BY_FILE_TYPE', 1, 1, 1)"""
+                   VALUES ('https://x.org/a.pdf', 'DOCUMENT', 100, 40, 'RUNNING', 0, '{}', 'ANY', 0, 'BY_FILE_TYPE', 1, 1, 1)""",
             )
             close()
         }

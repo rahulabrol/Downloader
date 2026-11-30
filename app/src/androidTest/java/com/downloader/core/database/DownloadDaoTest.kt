@@ -29,16 +29,15 @@ class DownloadDaoTest {
     @After fun tearDown() = db.close()
 
     /** Inserts a queued row that already holds a scheduler slot, as a worker would see it. */
-    private suspend fun insert(url: String = "https://x.org/a.pdf", createdAt: Long = 1) =
-        dao.insert(
-            DownloadEntity(
-                url = url,
-                headers = mapOf("Authorization" to "Bearer t"),
-                dispatched = true,
-                createdAt = createdAt,
-                updatedAt = createdAt,
-            )
-        )
+    private suspend fun insert(url: String = "https://x.org/a.pdf", createdAt: Long = 1) = dao.insert(
+        DownloadEntity(
+            url = url,
+            headers = mapOf("Authorization" to "Bearer t"),
+            dispatched = true,
+            createdAt = createdAt,
+            updatedAt = createdAt,
+        ),
+    )
 
     @Test fun storesDefaultsAndHeaders() = runTest {
         val id = insert()
@@ -116,7 +115,9 @@ class DownloadDaoTest {
 
     @Test fun removingKeepsActiveRowsAndDropsEmptyGroups() = runTest {
         val groupId = dao.insertGroup(DownloadGroupEntity(name = "Trip", createdAt = 1))
-        val done = dao.insert(DownloadEntity(url = "https://x.org/d", groupId = groupId, status = DownloadStatus.COMPLETED, createdAt = 1, updatedAt = 1))
+        val done = dao.insert(
+            DownloadEntity(url = "https://x.org/d", groupId = groupId, status = DownloadStatus.COMPLETED, createdAt = 1, updatedAt = 1),
+        )
         val queued = insert("https://x.org/q")
 
         assertEquals(1, dao.delete(listOf(done, queued))) // the queued one is not deleted

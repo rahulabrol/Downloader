@@ -17,19 +17,17 @@ import com.downloader.core.download.model.SchedulingConfig
 import com.downloader.core.download.model.destinationOf
 import com.downloader.core.download.model.toSaveLocation
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import javax.inject.Inject
-import javax.inject.Singleton
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 /** User settings: where files go and when downloads may run. Phase 5 adds the Settings screen. */
 @Singleton
-class SettingsRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
-) : SchedulingConfigSource {
+class SettingsRepository @Inject constructor(@ApplicationContext private val context: Context) : SchedulingConfigSource {
     private val store = context.settingsDataStore
 
     /** The default "Save to" for new downloads. */

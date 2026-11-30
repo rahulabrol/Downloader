@@ -47,21 +47,25 @@ object MimeTypes {
         "application/epub+zip", "application/sql", "application/vnd.ms-excel", "application/vnd.ms-powerpoint",
     )
     private val archiveMimes = setOf(
-        "application/zip", "application/x-zip-compressed", "application/vnd.rar", "application/x-rar-compressed",
-        "application/x-7z-compressed", "application/x-tar", "application/gzip", "application/x-gzip",
+        "application/zip",
+        "application/x-zip-compressed",
+        "application/vnd.rar",
+        "application/x-rar-compressed",
+        "application/x-7z-compressed",
+        "application/x-tar",
+        "application/gzip",
+        "application/x-gzip",
     )
 
     /** Strips parameters: "text/html; charset=utf-8" → "text/html". Returns null for blank input. */
-    fun normalize(mimeType: String?): String? =
-        mimeType?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+    fun normalize(mimeType: String?): String? = mimeType?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
 
     fun extensionFor(mimeType: String?): String? = normalize(mimeType)?.let { mimeToExtension[it] }
 
     fun mimeForExtension(extension: String?): String? = extension?.lowercase()?.let { extensionToMime[it] }
 
-    fun mimeForFileName(fileName: String): String? =
-        fileName.substringAfterLast('.', missingDelimiterValue = "").takeIf { it.isNotEmpty() }
-            ?.let(::mimeForExtension)
+    fun mimeForFileName(fileName: String): String? = fileName.substringAfterLast('.', missingDelimiterValue = "").takeIf { it.isNotEmpty() }
+        ?.let(::mimeForExtension)
 
     /**
      * The best MIME type for a file: the server's, unless it is missing or the generic
@@ -77,13 +81,19 @@ object MimeTypes {
         val mime = normalize(mimeType) ?: return DownloadCategory.OTHER
         return when {
             mime.startsWith("image/") -> DownloadCategory.IMAGE
+
             mime.startsWith("video/") -> DownloadCategory.VIDEO
+
             mime.startsWith("audio/") -> DownloadCategory.AUDIO
+
             mime == "application/vnd.android.package-archive" -> DownloadCategory.APK
+
             mime in archiveMimes -> DownloadCategory.ARCHIVE
+
             mime.startsWith("text/") || mime in documentMimes ||
                 mime.startsWith("application/vnd.openxmlformats-officedocument.") ||
                 mime.startsWith("application/vnd.oasis.opendocument.") -> DownloadCategory.DOCUMENT
+
             else -> DownloadCategory.OTHER
         }
     }

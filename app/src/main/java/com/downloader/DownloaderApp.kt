@@ -9,25 +9,32 @@ import com.downloader.core.download.NetworkMonitor
 import com.downloader.core.notification.NotificationCoordinator
 import com.downloader.core.settings.SettingsRepository
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import javax.inject.Inject
 
 /**
  * Created by Rahul Abrol on 4/9/20.
  */
 @HiltAndroidApp
-class DownloaderApp : Application(), Configuration.Provider {
+class DownloaderApp :
+    Application(),
+    Configuration.Provider {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
+
     @Inject lateinit var downloadManager: DownloadManager
+
     @Inject lateinit var scheduler: DownloadScheduler
+
     @Inject lateinit var settings: SettingsRepository
+
     @Inject lateinit var networkMonitor: NetworkMonitor
+
     @Inject lateinit var notificationCoordinator: NotificationCoordinator
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

@@ -9,6 +9,7 @@ import com.downloader.core.download.model.DownloadRequest
 import com.downloader.core.download.model.NetworkPolicy
 import com.downloader.core.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +19,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import javax.inject.Inject
 
 data class AddDownloadsState(
     val text: String = "",
@@ -58,10 +58,8 @@ object AddDownloadsLogic {
 }
 
 @HiltViewModel
-class AddDownloadsViewModel @Inject constructor(
-    private val downloadManager: DownloadManager,
-    private val settings: SettingsRepository,
-) : ViewModel() {
+class AddDownloadsViewModel @Inject constructor(private val downloadManager: DownloadManager, private val settings: SettingsRepository) :
+    ViewModel() {
 
     private val _state = MutableStateFlow(AddDownloadsState())
     val state: StateFlow<AddDownloadsState> = _state
@@ -119,7 +117,7 @@ class AddDownloadsViewModel @Inject constructor(
                             fileName = s.fileName.takeIf { it.isNotBlank() },
                             networkPolicy = policy,
                             destination = s.destination,
-                        )
+                        ),
                     )
                 } else {
                     downloadManager.enqueueAll(

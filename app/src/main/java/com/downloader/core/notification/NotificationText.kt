@@ -19,8 +19,7 @@ object NotificationText {
         return parts.joinToString(" · ")
     }
 
-    fun percent(downloaded: Long, total: Long): Int =
-        if (total <= 0) 0 else ((downloaded * 100) / total).toInt().coerceIn(0, 100)
+    fun percent(downloaded: Long, total: Long): Int = if (total <= 0) 0 else ((downloaded * 100) / total).toInt().coerceIn(0, 100)
 
     fun formatBytes(bytes: Long): String {
         if (bytes < 1024) return "$bytes B"
@@ -38,7 +37,9 @@ object NotificationText {
     /** 42 → "42 s", 125 → "2 min", 7260 → "2 h 1 min". */
     fun formatDuration(seconds: Long): String = when {
         seconds < 60 -> "$seconds s"
+
         seconds < 3600 -> "${(seconds + 30) / 60} min"
+
         else -> {
             val minutes = (seconds % 3600) / 60
             if (minutes == 0L) "${seconds / 3600} h" else "${seconds / 3600} h $minutes min"

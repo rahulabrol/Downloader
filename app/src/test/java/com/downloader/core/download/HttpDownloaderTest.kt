@@ -1,5 +1,7 @@
 package com.downloader.core.download
 
+import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -20,8 +22,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
-import java.util.concurrent.TimeUnit
 
 class HttpDownloaderTest {
 
@@ -50,7 +50,7 @@ class HttpDownloaderTest {
                 .addHeader("Content-Disposition", "attachment; filename=\"Q3 report.pdf\"")
                 .addHeader("ETag", "\"v1\"")
                 .body(body(content))
-                .build()
+                .build(),
         )
         val progress = mutableListOf<Pair<Long, Long>>()
 
@@ -75,7 +75,7 @@ class HttpDownloaderTest {
                 .code(206)
                 .addHeader("Content-Range", "bytes 400-999/1000")
                 .body(body(content.copyOfRange(400, 1000)))
-                .build()
+                .build(),
         )
 
         val result = downloader.download(HttpDownloader.Spec(url(), partFile, etag = "\"v1\""))
@@ -156,7 +156,7 @@ class HttpDownloaderTest {
                 .code(206)
                 .addHeader("Content-Range", "bytes 0-999/1000")
                 .body(body(content))
-                .build()
+                .build(),
         )
 
         val error = expectDownloadException { downloader.download(HttpDownloader.Spec(url(), partFile, etag = "\"v1\"")) }
@@ -171,7 +171,7 @@ class HttpDownloaderTest {
             MockResponse.Builder()
                 .body(body(big))
                 .throttleBody(16 * 1024, 100, TimeUnit.MILLISECONDS)
-                .build()
+                .build(),
         )
         val firstBytes = CompletableDeferred<Unit>()
 

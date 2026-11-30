@@ -104,7 +104,11 @@ class DownloadTransitionsTest {
     @Test fun `failures and cancels are announced and cleared`() {
         val t = DownloadTransitions()
         t.update(listOf(download(1, DownloadStatus.RUNNING), download(2, DownloadStatus.PAUSED)))
-        assertTrue(t.update(listOf(download(1, DownloadStatus.FAILED), download(2, DownloadStatus.PAUSED))).single() is DownloadTransitions.Event.Failed)
+        assertTrue(
+            t.update(
+                listOf(download(1, DownloadStatus.FAILED), download(2, DownloadStatus.PAUSED)),
+            ).single() is DownloadTransitions.Event.Failed,
+        )
         assertEquals(
             listOf(DownloadTransitions.Event.Clear(1), DownloadTransitions.Event.Clear(2)),
             t.update(listOf(download(1, DownloadStatus.QUEUED), download(2, DownloadStatus.CANCELLED))),
@@ -126,11 +130,10 @@ class DownloadTransitionsTest {
 
 class BatchTransitionsTest {
 
-    private fun group(completed: Int, active: Int, paused: Int = 0, failed: Int = 0, total: Int = 10, bytes: Long = 0) =
-        DownloadGroup(
-            id = 1, name = "Trip", totalFiles = total, completedFiles = completed, failedFiles = failed,
-            activeFiles = active, pausedFiles = paused, downloadedBytes = bytes, totalBytes = null, createdAt = 0,
-        )
+    private fun group(completed: Int, active: Int, paused: Int = 0, failed: Int = 0, total: Int = 10, bytes: Long = 0) = DownloadGroup(
+        id = 1, name = "Trip", totalFiles = total, completedFiles = completed, failedFiles = failed,
+        activeFiles = active, pausedFiles = paused, downloadedBytes = bytes, totalBytes = null, createdAt = 0,
+    )
 
     @Test fun `progress is posted only when what it shows changes`() {
         val t = BatchTransitions()

@@ -4,12 +4,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.downloader.core.download.model.Download
 import com.downloader.core.download.model.DownloadCategory
@@ -51,20 +51,48 @@ class DownloadsContentTest {
 
     private class Recorder : DownloadsActions {
         val calls = mutableListOf<String>()
-        override fun onStatusFilter(filter: StatusFilter) { calls += "filter:$filter" }
-        override fun onCategoryFilter(category: DownloadCategory?) { calls += "category:$category" }
-        override fun onRowAction(download: Download) { calls += "action:${download.id}" }
-        override fun onOpen(download: Download) { calls += "open:${download.id}" }
-        override fun onDismiss(download: Download) { calls += "dismiss:${download.id}" }
-        override fun onToggleSelection(download: Download) { calls += "select:${download.id}" }
-        override fun onSelectAll() { calls += "selectAll" }
-        override fun onClearSelection() { calls += "clear" }
-        override fun onPauseSelected() { calls += "pauseSelected" }
-        override fun onResumeSelected() { calls += "resumeSelected" }
-        override fun onRemoveSelected(deleteFiles: Boolean) { calls += "remove:$deleteFiles" }
-        override fun onBatchPauseResume(card: BatchCard) { calls += "batch:${card.group.id}" }
-        override fun onBatchCancel(card: BatchCard) { calls += "batchCancel:${card.group.id}" }
-        override fun onAdd() { calls += "add" }
+        override fun onStatusFilter(filter: StatusFilter) {
+            calls += "filter:$filter"
+        }
+        override fun onCategoryFilter(category: DownloadCategory?) {
+            calls += "category:$category"
+        }
+        override fun onRowAction(download: Download) {
+            calls += "action:${download.id}"
+        }
+        override fun onOpen(download: Download) {
+            calls += "open:${download.id}"
+        }
+        override fun onDismiss(download: Download) {
+            calls += "dismiss:${download.id}"
+        }
+        override fun onToggleSelection(download: Download) {
+            calls += "select:${download.id}"
+        }
+        override fun onSelectAll() {
+            calls += "selectAll"
+        }
+        override fun onClearSelection() {
+            calls += "clear"
+        }
+        override fun onPauseSelected() {
+            calls += "pauseSelected"
+        }
+        override fun onResumeSelected() {
+            calls += "resumeSelected"
+        }
+        override fun onRemoveSelected(deleteFiles: Boolean) {
+            calls += "remove:$deleteFiles"
+        }
+        override fun onBatchPauseResume(card: BatchCard) {
+            calls += "batch:${card.group.id}"
+        }
+        override fun onBatchCancel(card: BatchCard) {
+            calls += "batchCancel:${card.group.id}"
+        }
+        override fun onAdd() {
+            calls += "add"
+        }
     }
 
     private fun show(filter: DownloadsFilter = DownloadsFilter(), selection: Set<Long> = emptySet()): Recorder {
@@ -88,8 +116,8 @@ class DownloadsContentTest {
 
     @Test fun rowButtonsAndTapsReachTheCallbacks() {
         val recorder = show()
-        compose.onNodeWithTag("action_2").performClick()      // Retry the failed one
-        compose.onNodeWithTag("row_3").performClick()          // Open the finished one
+        compose.onNodeWithTag("action_2").performClick() // Retry the failed one
+        compose.onNodeWithTag("row_3").performClick() // Open the finished one
         compose.onNodeWithTag("row_1").performTouchInput { longClick() }
         compose.onNodeWithTag("filter_FAILED").performClick()
         compose.onNodeWithTag("add_button").performClick()

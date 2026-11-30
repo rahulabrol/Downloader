@@ -4,10 +4,10 @@ import android.Manifest
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Bundle
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.os.StatFs
 import android.provider.DocumentsContract
@@ -19,13 +19,6 @@ import androidx.core.net.toUri
 import com.downloader.core.download.model.Destination
 import com.downloader.core.download.model.DownloadCategory
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -33,18 +26,19 @@ import java.io.InputStream
 import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /** Moves a finished `.part` file to its destination and manages the files it saved. */
 interface FileStore {
     data class SavedFile(val uri: String, val fileName: String)
 
-    suspend fun save(
-        partFile: File,
-        fileName: String,
-        mimeType: String?,
-        category: DownloadCategory,
-        destination: Destination,
-    ): SavedFile
+    suspend fun save(partFile: File, fileName: String, mimeType: String?, category: DownloadCategory, destination: Destination): SavedFile
 
     /** Where in-progress bytes for download [id] are kept. */
     fun partFileFor(id: Long): File
@@ -100,9 +94,7 @@ data class MediaTarget(val collection: Collection, val relativePath: String) {
  * clears mid-download.
  */
 @Singleton
-class AndroidFileStore @Inject constructor(
-    @ApplicationContext private val context: Context,
-) : FileStore {
+class AndroidFileStore @Inject constructor(@ApplicationContext private val context: Context) : FileStore {
 
     private val resolver get() = context.contentResolver
 
@@ -128,7 +120,9 @@ class AndroidFileStore @Inject constructor(
     ): FileStore.SavedFile = withContext(Dispatchers.IO) {
         val saved = when (destination) {
             Destination.AppStorage -> saveToAppStorage(partFile, fileName, category)
+
             is Destination.Folder -> saveToFolder(partFile, fileName, mimeType, destination.treeUri)
+
             Destination.ByFileType, Destination.Downloads -> {
                 val target = MediaTarget.of(category, destination)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -162,12 +156,7 @@ class AndroidFileStore @Inject constructor(
     // --- MediaStore (Android 10+) ---
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    private suspend fun saveToMediaStore(
-        partFile: File,
-        fileName: String,
-        mimeType: String?,
-        target: MediaTarget,
-    ): FileStore.SavedFile {
+    private suspend fun saveToMediaStore(partFile: File, fileName: String, mimeType: String?, target: MediaTarget): FileStore.SavedFile {
         val volume = MediaStore.VOLUME_EXTERNAL_PRIMARY
         val collectionUri = when (target.collection) {
             MediaTarget.Collection.IMAGES -> MediaStore.Images.Media.getContentUri(volume)
@@ -266,12 +255,7 @@ class AndroidFileStore @Inject constructor(
 
     // --- A folder picked by the user (SAF) ---
 
-    private suspend fun saveToFolder(
-        partFile: File,
-        fileName: String,
-        mimeType: String?,
-        treeUri: String,
-    ): FileStore.SavedFile {
+    private suspend fun saveToFolder(partFile: File, fileName: String, mimeType: String?, treeUri: String): FileStore.SavedFile {
         val tree = treeUri.toUri()
         val document = try {
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
@@ -302,6 +286,7 @@ class AndroidFileStore @Inject constructor(
             try {
                 when (parsed.scheme) {
                     "file" -> parsed.path?.let { File(it).delete() }
+
                     "content" ->
                         if (DocumentsContract.isDocumentUri(context, parsed)) {
                             DocumentsContract.deleteDocument(resolver, parsed)

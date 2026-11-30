@@ -5,8 +5,8 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.downloader.core.download.model.Download
-import com.downloader.core.download.model.DownloadGroup
 import com.downloader.core.download.model.DownloadCategory
+import com.downloader.core.download.model.DownloadGroup
 import com.downloader.core.download.model.DownloadStatus
 import com.downloader.core.download.model.NetworkPolicy
 import com.downloader.core.download.model.SaveLocation
@@ -69,11 +69,7 @@ fun DownloadEntity.toDownload() = Download(
 )
 
 @Entity(tableName = "download_groups")
-data class DownloadGroupEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val name: String,
-    val createdAt: Long,
-)
+data class DownloadGroupEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val createdAt: Long)
 
 /** Row shape of the group progress query. */
 data class DownloadGroupProgressRow(

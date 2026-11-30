@@ -35,6 +35,5 @@ class Converters {
     fun headersToJson(headers: Map<String, String>): String = Json.encodeToString(headers)
 
     @TypeConverter
-    fun jsonToHeaders(json: String): Map<String, String> =
-        if (json.isBlank()) emptyMap() else Json.decodeFromString(json)
+    fun jsonToHeaders(json: String): Map<String, String> = if (json.isBlank()) emptyMap() else Json.decodeFromString(json)
 }

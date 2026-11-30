@@ -10,6 +10,7 @@ import com.downloader.core.download.model.DownloadRequest
 import com.downloader.data.model.PicsumPhoto
 import com.downloader.data.repository.PicsumRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,13 +21,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
-class BrowseViewModel @Inject constructor(
-    repository: PicsumRepository,
-    private val downloadManager: DownloadManager,
-) : ViewModel() {
+class BrowseViewModel @Inject constructor(repository: PicsumRepository, private val downloadManager: DownloadManager) : ViewModel() {
 
     val photos: Flow<PagingData<PicsumPhoto>> = repository.photos().cachedIn(viewModelScope)
 

@@ -6,12 +6,12 @@ import androidx.paging.testing.TestPager
 import com.downloader.data.api.ApiService
 import com.downloader.data.model.PicsumPhoto
 import com.downloader.data.repository.PicsumPagingSource
+import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 
 class PicsumPagingSourceTest {
 
@@ -22,7 +22,10 @@ class PicsumPagingSourceTest {
             requested += page
             failWith?.let { throw it }
             if (page > 3) return emptyList()
-            return (1..limit).map { i -> val id = "${(page - 1) * limit + i}"; PicsumPhoto(id = id, downloadUrl = "https://p/$id") }
+            return (1..limit).map { i ->
+                val id = "${(page - 1) * limit + i}"
+                PicsumPhoto(id = id, downloadUrl = "https://p/$id")
+            }
         }
     }
 

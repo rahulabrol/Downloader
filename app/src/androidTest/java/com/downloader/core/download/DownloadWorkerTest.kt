@@ -18,6 +18,7 @@ import com.downloader.core.download.model.DownloadStatus
 import com.downloader.core.download.model.SaveLocation
 import com.downloader.core.download.model.SchedulingConfig
 import com.downloader.core.notification.DownloadNotifications
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
@@ -32,7 +33,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /**
  * The real DownloadWorker on the device: real Room (in memory), real HttpDownloader against a
@@ -84,16 +84,21 @@ class DownloadWorkerTest {
             etag = etag,
             createdAt = 0,
             updatedAt = 0,
-        )
+        ),
     )
 
     private suspend fun run(id: Long, runAttemptCount: Int = 0): ListenableWorker.Result {
         val factory = object : WorkerFactory() {
-            override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) =
-                DownloadWorker(
-                    appContext, workerParameters, dao, HttpDownloader(OkHttpClient()), fileStore,
-                    DownloadNotifications(appContext), DownloadLocks(), scheduler,
-                )
+            override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) = DownloadWorker(
+                appContext,
+                workerParameters,
+                dao,
+                HttpDownloader(OkHttpClient()),
+                fileStore,
+                DownloadNotifications(appContext),
+                DownloadLocks(),
+                scheduler,
+            )
         }
         val worker = TestListenableWorkerBuilder<DownloadWorker>(context)
             .setInputData(workDataOf(DownloadWorker.KEY_DOWNLOAD_ID to id))
@@ -112,7 +117,7 @@ class DownloadWorkerTest {
                 .addHeader("Content-Disposition", "attachment; filename=\"worker-test.pdf\"")
                 .addHeader("ETag", "\"v1\"")
                 .body(Buffer().write(content))
-                .build()
+                .build(),
         )
         val id = queue("/files/x")
 
@@ -133,13 +138,16 @@ class DownloadWorkerTest {
 
     @Test fun resumesFromThePartialFile() = runTest {
         val id = queue("/files/resume.bin", etag = "\"v1\"")
-        fileStore.partFileFor(id).apply { parentFile!!.mkdirs(); writeBytes(content.copyOfRange(0, 50_000)) }
+        fileStore.partFileFor(id).apply {
+            parentFile!!.mkdirs()
+            writeBytes(content.copyOfRange(0, 50_000))
+        }
         server.enqueue(
             MockResponse.Builder()
                 .code(206)
                 .addHeader("Content-Range", "bytes 50000-199999/200000")
                 .body(Buffer().write(content.copyOfRange(50_000, content.size)))
-                .build()
+                .build(),
         )
 
         assertEquals(ListenableWorker.Result.success(), run(id))
@@ -175,7 +183,10 @@ class DownloadWorkerTest {
     @Test fun missingFileFailsAtOnceAndDropsPartialBytes() = runTest {
         server.enqueue(MockResponse.Builder().code(404).build())
         val id = queue("/files/gone.bin")
-        fileStore.partFileFor(id).apply { parentFile!!.mkdirs(); writeBytes(ByteArray(10)) }
+        fileStore.partFileFor(id).apply {
+            parentFile!!.mkdirs()
+            writeBytes(ByteArray(10))
+        }
 
         assertEquals(ListenableWorker.Result.failure(), run(id))
 

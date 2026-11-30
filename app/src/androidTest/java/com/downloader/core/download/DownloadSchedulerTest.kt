@@ -68,9 +68,13 @@ class DownloadSchedulerTest {
         (1..count).map {
             dao.insert(
                 DownloadEntity(
-                    url = "https://x.org/$it", networkPolicy = policy, priority = priority, groupId = groupId,
-                    createdAt = System.nanoTime(), updatedAt = 0,
-                )
+                    url = "https://x.org/$it",
+                    networkPolicy = policy,
+                    priority = priority,
+                    groupId = groupId,
+                    createdAt = System.nanoTime(),
+                    updatedAt = 0,
+                ),
             )
         }
 

@@ -14,9 +14,7 @@ import javax.inject.Singleton
 
 /** One unique WorkManager job per download, named "download-<id>". */
 @Singleton
-class WorkManagerWorkScheduler @Inject constructor(
-    private val workManager: WorkManager,
-) : WorkScheduler {
+class WorkManagerWorkScheduler @Inject constructor(private val workManager: WorkManager) : WorkScheduler {
 
     override fun schedule(downloadId: Long, unmeteredOnly: Boolean, batteryNotLow: Boolean, replace: Boolean) {
         val request = OneTimeWorkRequestBuilder<DownloadWorker>()
@@ -25,7 +23,7 @@ class WorkManagerWorkScheduler @Inject constructor(
                 Constraints.Builder()
                     .setRequiredNetworkType(if (unmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
                     .setRequiresBatteryNotLow(batteryNotLow)
-                    .build()
+                    .build(),
             )
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
             // Start right away when quota allows; otherwise run as normal work rather than fail.

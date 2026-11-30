@@ -4,10 +4,10 @@ import com.downloader.core.download.DownloadManager
 import com.downloader.core.download.model.Download
 import com.downloader.core.download.model.DownloadGroup
 import com.downloader.core.download.model.DownloadStatus
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * Turns changes in Room into status notifications, the same way the screens get their state.
@@ -73,9 +73,13 @@ class DownloadTransitions {
             if (!primed || download.groupId != null || previous == download.status) continue
             when (download.status) {
                 DownloadStatus.PAUSED -> events += Event.Paused(download)
+
                 DownloadStatus.COMPLETED -> events += Event.Completed(download)
+
                 DownloadStatus.FAILED -> events += Event.Failed(download)
+
                 DownloadStatus.CANCELLED -> events += Event.Clear(download.id)
+
                 DownloadStatus.QUEUED, DownloadStatus.RUNNING ->
                     // Resumed or retried: the paused/failed notice is out of date.
                     if (previous == DownloadStatus.PAUSED || previous == DownloadStatus.FAILED) events += Event.Clear(download.id)

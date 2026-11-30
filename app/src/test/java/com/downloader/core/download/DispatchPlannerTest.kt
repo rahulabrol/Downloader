@@ -61,7 +61,8 @@ class DispatchPlannerTest {
 
     @Test fun `the global wifi-only setting applies to every row`() {
         val cfg = SchedulingConfig(wifiOnly = true)
-        val onMobile = plan(dispatched = listOf(row(1, status = DownloadStatus.RUNNING)), waiting = listOf(row(2)), cfg = cfg, unmetered = false)
+        val onMobile =
+            plan(dispatched = listOf(row(1, status = DownloadStatus.RUNNING)), waiting = listOf(row(2)), cfg = cfg, unmetered = false)
         assertEquals(listOf(1L), onMobile.stop)
         assertEquals(emptyList<DownloadEntity>(), onMobile.start)
 

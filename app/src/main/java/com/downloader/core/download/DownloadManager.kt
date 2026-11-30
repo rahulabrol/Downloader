@@ -14,13 +14,13 @@ import com.downloader.core.download.model.DownloadRequest
 import com.downloader.core.download.model.DownloadStatus
 import com.downloader.core.download.model.toSaveLocation
 import com.downloader.core.settings.SettingsRepository
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** The one entry point the UI, share targets and notification actions use. */
 interface DownloadManager {

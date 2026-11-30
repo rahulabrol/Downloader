@@ -20,9 +20,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -50,10 +50,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(
-    snackbarHostState: SnackbarHostState,
-    viewModel: SettingsViewModel = hiltViewModel(),
-) {
+fun SettingsScreen(snackbarHostState: SnackbarHostState, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -109,23 +106,43 @@ fun SettingsContent(
         SectionTitle("Save new downloads to")
         Column(Modifier.selectableGroup()) {
             val folder = state.destination as? Destination.Folder
-            DestinationOption("By file type", "Pictures, Movies, Music or Download, each in a Downloader folder",
-                state.destination == Destination.ByFileType) { onDestination(Destination.ByFileType) }
-            DestinationOption("Download folder", "Everything in Download/Downloader",
-                state.destination == Destination.Downloads) { onDestination(Destination.Downloads) }
-            DestinationOption("A folder I choose", folder?.let { FolderLabels.folderName(it.treeUri) + " · tap to change" } ?: "Pick any folder, including an SD card",
-                folder != null) { onDestination(Destination.Folder("")) }
-            DestinationOption("App storage only", "Private to this app and removed when it is uninstalled",
-                state.destination == Destination.AppStorage) { onDestination(Destination.AppStorage) }
+            DestinationOption(
+                "By file type",
+                "Pictures, Movies, Music or Download, each in a Downloader folder",
+                state.destination == Destination.ByFileType,
+            ) { onDestination(Destination.ByFileType) }
+            DestinationOption(
+                "Download folder",
+                "Everything in Download/Downloader",
+                state.destination == Destination.Downloads,
+            ) { onDestination(Destination.Downloads) }
+            DestinationOption(
+                "A folder I choose",
+                folder?.let { FolderLabels.folderName(it.treeUri) + " · tap to change" } ?: "Pick any folder, including an SD card",
+                folder != null,
+            ) { onDestination(Destination.Folder("")) }
+            DestinationOption(
+                "App storage only",
+                "Private to this app and removed when it is uninstalled",
+                state.destination == Destination.AppStorage,
+            ) { onDestination(Destination.AppStorage) }
         }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
         SectionTitle("Downloading")
         ConcurrencySlider(state.scheduling.maxConcurrent, onMaxConcurrent)
-        SwitchRow("Only on Wi-Fi", "Downloads wait for Wi-Fi and pause when you switch to mobile data",
-            state.scheduling.wifiOnly, onWifiOnly)
-        SwitchRow("Wait while battery is low", "Pauses downloads until the battery is no longer low",
-            state.scheduling.waitWhileBatteryLow, onWaitBattery)
+        SwitchRow(
+            "Only on Wi-Fi",
+            "Downloads wait for Wi-Fi and pause when you switch to mobile data",
+            state.scheduling.wifiOnly,
+            onWifiOnly,
+        )
+        SwitchRow(
+            "Wait while battery is low",
+            "Pauses downloads until the battery is no longer low",
+            state.scheduling.waitWhileBatteryLow,
+            onWaitBattery,
+        )
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
         SectionTitle("Notifications")
@@ -133,8 +150,11 @@ fun SettingsContent(
             Column(Modifier.weight(1f)) {
                 Text(if (notificationsOn) "Notifications are on" else "Notifications are off", style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    if (notificationsOn) "Progress, Pause and Cancel, and a notice when downloads finish"
-                    else "Downloads still work, but you won't see progress or finished notices",
+                    if (notificationsOn) {
+                        "Progress, Pause and Cancel, and a notice when downloads finish"
+                    } else {
+                        "Downloads still work, but you won't see progress or finished notices"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

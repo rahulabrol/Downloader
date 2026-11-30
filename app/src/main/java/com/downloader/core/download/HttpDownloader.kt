@@ -1,5 +1,9 @@
 package com.downloader.core.download
 
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -11,10 +15,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
-import javax.inject.Inject
 
 /**
  * Streams one URL into a `.part` file, resuming from the bytes already on disk when the server
@@ -93,7 +93,13 @@ class HttpDownloader(
         val call = client.newCall(request)
         return coroutineScope {
             // Blocking socket reads ignore coroutine cancellation; cancelling the call unblocks them.
-            val canceller = launch { try { awaitCancellation() } finally { call.cancel() } }
+            val canceller = launch {
+                try {
+                    awaitCancellation()
+                } finally {
+                    call.cancel()
+                }
+            }
             try {
                 val response = try {
                     call.execute()
@@ -202,8 +208,7 @@ class HttpDownloader(
         resumedFrom = resumedFrom,
     )
 
-    private fun IOException.isDiskFull(): Boolean =
-        message?.let { "ENOSPC" in it || "No space left" in it } == true
+    private fun IOException.isDiskFull(): Boolean = message?.let { "ENOSPC" in it || "No space left" in it } == true
 
     companion object {
         const val DEFAULT_PROGRESS_INTERVAL_MS = 250L

@@ -11,12 +11,11 @@ object LinkExtractor {
     private val candidate = Regex("""https?://[^\s<>"'`]+""", RegexOption.IGNORE_CASE)
     private const val TRAILING_PUNCTUATION = ".,;:!?'\""
 
-    fun extract(text: String): List<String> =
-        candidate.findAll(text)
-            .map { trimTrailing(it.value) }
-            .filter { it.toHttpUrlOrNull() != null }
-            .distinct()
-            .toList()
+    fun extract(text: String): List<String> = candidate.findAll(text)
+        .map { trimTrailing(it.value) }
+        .filter { it.toHttpUrlOrNull() != null }
+        .distinct()
+        .toList()
 
     /** Drops sentence punctuation after a link, and closing brackets that were not opened inside it. */
     private fun trimTrailing(link: String): String {
