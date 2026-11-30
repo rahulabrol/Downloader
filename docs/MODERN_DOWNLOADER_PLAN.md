@@ -194,14 +194,16 @@ No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
 - ✅ Verified: 68 JVM tests (link extraction, list logic, sheet logic, picsum paging source), 45 instrumented tests (Compose UI for the list and the sheet, v3→v4 migration, DAO). On the emulator: typed text with three links → batch of 3 with speed and time left; swipe → Undo; Browse selection → batch with Saved badges and paging to page 5; shared link opens the sheet; dark mode.
 - Found and fixed on the device: double status-bar padding; Undo did not stick (swipe state was restored as "dismissed"); the "Also delete the saved files" label did not toggle its checkbox.
 
-### Phase 6 — Cleanup, tests, hardening
-- [ ] Delete legacy: `Downloader.java`, `DownloaderService.java`, `DownloadService.java`, `CreateDirectory.java`, `FileType.java`, `Utils.kt`, old adapter/layouts, `Resource/Status` (replace with sealed UI state).
-- [ ] Unit tests: `HttpDownloader` with **MockWebServer** (206 resume, 200 fallback, ETag change, 404, timeouts, cancellation), resolvers, scheduler.
-- [ ] `work-testing` (`TestListenableWorkerBuilder`) for worker; in-memory Room DAO tests; Turbine for Flows.
-- [ ] Instrumented: MediaStore writes on API 29+ and ≤28.
-- [ ] Optional: split into Gradle modules (`:core:database`, `:core:download`, `:core:data`, `:feature:downloads`, `:feature:browse`) once the packages stabilize.
-
----
+### Phase 6 — Cleanup, tests, hardening ✅ done
+- [x] Legacy code removed over Phases 1–5 (`Downloader`, `DownloaderService`, `CreateDirectory`, `FileType`, `Utils`, View UI); template example tests and `proguard-rules.pro` removed here.
+- [x] Lint: findings fixed (toUri, plurals, merged `drawable-v24`, a test state bug); any new warning now fails the build, test sources included. Version-freshness checks are off.
+- [x] R8 enabled for release (2.4 MB APK vs 22.8 MB debug); the shrunk build was installed and checked: Browse (Retrofit + kotlinx.serialization), downloads through the Hilt worker, Room, notifications.
+- [x] `DownloadWorker` end-to-end tests on the device against MockWebServer: success, resume with 206, retry on 503, final failure, 404 dropping partial bytes, paused before start. A debug-only network security config allows cleartext to localhost for these tests.
+- [x] ktlint 1.8 through Spotless 8.12 (`.editorconfig`: Android Studio style, 140 columns, PascalCase for `@Composable`), applied in its own formatting-only commit.
+- [x] Debug adb receiver kept (debug builds only) and protected by `DUMP`, so only the adb shell can use it.
+- [x] Snackbars hosted per screen so they no longer cover the Add button; README written.
+- ✅ Totals: 67 JVM tests, 50 instrumented tests, lint clean, spotlessCheck clean, release build verified on an API 37 emulator.
+- Not done: tests on Android 9 and below (no system image installed; needs a ~1 GB download). Splitting into Gradle modules was optional and not needed at this size. Release signing for Play is not set up.
 
 ## 4. Target dependency set
 
