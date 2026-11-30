@@ -2,6 +2,8 @@ plugins {
     // AGP 9 compiles Kotlin itself (built-in Kotlin), so no separate kotlin-android plugin.
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.serialization)
+    // Compose compiler is versioned with Kotlin.
+    alias(libs.plugins.kotlin.compose)
     // KSP must be applied before Hilt: Hilt registers its processor through it.
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
@@ -46,7 +48,7 @@ android {
 
     buildFeatures {
         buildConfig = true
-        viewBinding = true
+        compose = true
     }
 
     packaging {
@@ -67,8 +69,11 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
-    implementation(libs.bundles.views)
-    implementation(libs.bundles.lifecycle)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.bundles.compose)
+    implementation(libs.androidx.paging.runtime)
+    implementation(libs.androidx.paging.compose)
+    debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.startup)
 
     implementation(libs.hilt.android)
@@ -84,6 +89,7 @@ dependencies {
 
     implementation(libs.bundles.network)
     implementation(libs.coil)
+    implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 
     implementation(libs.kotlinx.coroutines.android)
@@ -92,6 +98,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.androidx.paging.testing)
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
@@ -99,4 +106,8 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    // Provides the empty activity createComposeRule() launches into.
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

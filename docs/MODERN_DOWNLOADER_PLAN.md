@@ -182,13 +182,17 @@ No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
 - ✅ Verified: 49 JVM tests (text, speed meter, transition rules), 34 instrumented tests (real notifications and their buttons). On the emulator: permission prompt on first download; progress with speed/time left; Pause → paused notice → Resume → Cancel from the shade; done notice opens the photo in Google Photos; 404 shows the reason with Retry; batch shows Pause all, pausing turns it into Resume all, Cancel clears it; finished batch shows one notice with Retry failed.
 - Found and fixed: making the batch notification a group summary hid its text and buttons, so it is a normal notification.
 
-### Phase 5 — UI (Compose + Material 3)
-- [ ] Single-activity, Navigation Compose.
-- [ ] **Downloads screen**: tabs/filters (All, Active, Completed, Failed; by category), progress, speed, ETA, swipe actions, multi-select bulk actions.
-- [ ] **Add download** sheet (single or many URLs, file name, destination, Wi-Fi only).
-- [ ] **Browse (picsum demo)**: Paging 3 grid, multi-select → batch download, downloaded badge from Room (replaces `Utils.isFileExistsInLocal`).
-- [ ] Share-target / VIEW intent handling.
-- [ ] Settings (DataStore): concurrency, default folder, Wi-Fi only, notifications.
+### Phase 5 — UI (Compose + Material 3) ✅ done
+- [x] Single `MainActivity`, Navigation Compose (type-safe routes), bottom bar: Downloads · Browse · Settings. Material 3 theme with Material You colours on Android 12+, the blueprint palette otherwise, light and dark.
+- [x] **Downloads**: status chips with counts (All / Active / Done / Failed) and file-type chips; batch cards (progress, speed, pause/resume all, cancel with confirm); rows with type badge, progress, speed and time left; one action per state (pause / resume / retry / open); swipe to cancel or remove with Undo (the action waits 4 s in an app-wide scope, so leaving the screen does not lose it); long-press multi-select with pause / resume / remove (optionally deleting files); tap a finished row to open it.
+- [x] **Add downloads** sheet: finds links in any pasted or typed text (`LinkExtractor`), paste button, file name for one link or batch name for several, Save to (by type / Download / pick a folder for this download only / app), Wi-Fi only.
+- [x] **Share target**: "Share → Downloader" with text opens the sheet with just the links filled in (cold start and `onNewIntent`).
+- [x] **Browse**: Paging 3 grid of picsum photos, multi-select → one batch, "Saved" badge and live progress from Room.
+- [x] **Settings**: Save to (radio list, folder picker), downloads at once (slider), Wi-Fi only, wait while battery is low, notification status with a shortcut to system settings.
+- [x] Engine additions: speed stored per download (Room v4), `DownloadManager.remove()`, notices cleared for removed rows.
+- [x] Old View UI, adapters, layouts, AppCompat/Material Components and LiveData helpers removed.
+- ✅ Verified: 68 JVM tests (link extraction, list logic, sheet logic, picsum paging source), 45 instrumented tests (Compose UI for the list and the sheet, v3→v4 migration, DAO). On the emulator: typed text with three links → batch of 3 with speed and time left; swipe → Undo; Browse selection → batch with Saved badges and paging to page 5; shared link opens the sheet; dark mode.
+- Found and fixed on the device: double status-bar padding; Undo did not stick (swipe state was restored as "dismissed"); the "Also delete the saved files" label did not toggle its checkbox.
 
 ### Phase 6 — Cleanup, tests, hardening
 - [ ] Delete legacy: `Downloader.java`, `DownloaderService.java`, `DownloadService.java`, `CreateDirectory.java`, `FileType.java`, `Utils.kt`, old adapter/layouts, `Resource/Status` (replace with sealed UI state).

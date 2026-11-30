@@ -47,6 +47,12 @@ interface DownloadManager {
     suspend fun retryGroup(groupId: Long)
     suspend fun cancelGroup(groupId: Long)
 
+    /**
+     * Removes downloads from the list, cancelling any that are still active. With [deleteFiles]
+     * their saved files are deleted too; otherwise the files stay where they are.
+     */
+    suspend fun remove(ids: List<Long>, deleteFiles: Boolean = false)
+
     fun observe(id: Long): Flow<Download?>
     fun observeAll(): Flow<List<Download>>
     fun observeGroup(groupId: Long): Flow<DownloadGroup?>
@@ -136,6 +142,18 @@ class DownloadManagerImpl @Inject constructor(
         ids.forEach(work::cancel)
         scheduler.dispatch()
         ids.forEach { deletePartial(it) }
+    }
+
+    override suspend fun remove(ids: List<Long>, deleteFiles: Boolean) {
+        if (ids.isEmpty()) return
+        ids.forEach { cancel(it) } // no-op for finished ones
+        if (deleteFiles) {
+            dao.getByIds(ids).mapNotNull { it.destinationUri }.forEach { fileStore.delete(it) }
+        }
+        database.withTransaction {
+            dao.delete(ids)
+            dao.deleteEmptyGroups()
+        }
     }
 
     override fun observe(id: Long): Flow<Download?> = dao.observeById(id).map { it?.toDownload() }

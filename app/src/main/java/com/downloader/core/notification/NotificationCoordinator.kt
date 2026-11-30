@@ -81,6 +81,11 @@ class DownloadTransitions {
                     if (previous == DownloadStatus.PAUSED || previous == DownloadStatus.FAILED) events += Event.Clear(download.id)
             }
         }
+        // Removed from the list: drop any notice still showing for it.
+        val present = downloads.mapTo(HashSet()) { it.id }
+        val removed = lastStatus.keys.filter { it !in present }
+        removed.forEach { lastStatus.remove(it) }
+        if (primed) removed.forEach { events += Event.Clear(it) }
         primed = true
         return events
     }

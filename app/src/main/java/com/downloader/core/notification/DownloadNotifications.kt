@@ -7,19 +7,17 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.FileProvider
 import androidx.work.ForegroundInfo
 import com.downloader.R
+import com.downloader.core.download.FileIntents
 import com.downloader.core.download.model.Download
 import com.downloader.core.download.model.DownloadGroup
-import com.downloader.ui.main.view.DownloadActivity
+import com.downloader.ui.MainActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
-import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -211,30 +209,18 @@ class DownloadNotifications @Inject constructor(
     private fun openApp(): PendingIntent = PendingIntent.getActivity(
         context,
         0,
-        Intent(context, DownloadActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
     /** Opens the saved file in whatever app handles its type. */
-    private fun openFile(downloadId: Long, uriString: String, mimeType: String?): PendingIntent {
-        val uri = Uri.parse(uriString).let { uri ->
-            if (uri.scheme == "file") {
-                // App-storage files are shared through our FileProvider; file:// URIs can't leave the app.
-                FileProvider.getUriForFile(context, "${context.packageName}.files", File(uri.path!!))
-            } else {
-                uri
-            }
-        }
-        val view = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, mimeType ?: "*/*")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        return PendingIntent.getActivity(
+    private fun openFile(downloadId: Long, uriString: String, mimeType: String?): PendingIntent =
+        PendingIntent.getActivity(
             context,
             requestCode("open", downloadId),
-            view,
+            FileIntents.view(context, uriString, mimeType),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-    }
 
     private fun action(action: String, downloadId: Long) = broadcast(action, downloadId, DownloadActionReceiver.EXTRA_ID)
 

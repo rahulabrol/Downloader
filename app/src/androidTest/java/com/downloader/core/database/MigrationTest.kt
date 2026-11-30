@@ -59,6 +59,26 @@ class MigrationTest {
         db.execSQL("INSERT INTO download_groups (name, createdAt) VALUES ('Trip', 1)")
     }
 
+    @Test fun v3ToV4AddsTheSpeedColumn() {
+        helper.createDatabase(TEST_DB, 3).apply {
+            execSQL(
+                """INSERT INTO downloads (url, category, totalBytes, downloadedBytes, status, retryCount,
+                   headers, networkPolicy, priority, saveLocation, dispatched, createdAt, updatedAt)
+                   VALUES ('https://x.org/a.pdf', 'DOCUMENT', 100, 40, 'RUNNING', 0, '{}', 'ANY', 0, 'BY_FILE_TYPE', 1, 1, 1)"""
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 4, true)
+
+        db.query("SELECT status, dispatched, bytesPerSecond FROM downloads").use { c ->
+            c.moveToFirst()
+            assertEquals("RUNNING", c.getString(0))
+            assertEquals(1, c.getInt(1))
+            assertEquals(true, c.isNull(2))
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test"
     }

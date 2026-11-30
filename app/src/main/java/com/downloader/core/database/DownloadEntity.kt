@@ -27,6 +27,8 @@ data class DownloadEntity(
     val category: DownloadCategory = DownloadCategory.OTHER,
     @ColumnInfo(defaultValue = "-1") val totalBytes: Long = -1,
     val downloadedBytes: Long = 0,
+    /** Smoothed speed while running; meaningless in other states. */
+    val bytesPerSecond: Double? = null,
     val status: DownloadStatus = DownloadStatus.QUEUED,
     val etag: String? = null,
     val lastModified: String? = null,
@@ -58,6 +60,7 @@ fun DownloadEntity.toDownload() = Download(
     category = category,
     totalBytes = totalBytes,
     downloadedBytes = downloadedBytes,
+    bytesPerSecond = bytesPerSecond,
     status = status,
     errorMessage = errorMessage,
     destinationUri = destinationUri,

@@ -96,7 +96,7 @@ class DownloadWorker @AssistedInject constructor(
                 },
                 onProgress = { downloaded, total ->
                     rate.update(downloaded, System.nanoTime())
-                    dao.updateProgress(downloadId, downloaded, total, now())
+                    dao.updateProgress(downloadId, downloaded, total, now(), rate.bytesPerSecond)
                     setProgress(workDataOf(KEY_DOWNLOADED to downloaded, KEY_TOTAL to total))
                     updateForeground(title, downloaded, total)
                 },

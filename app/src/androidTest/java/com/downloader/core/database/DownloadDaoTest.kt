@@ -114,6 +114,24 @@ class DownloadDaoTest {
         assertEquals(false, dao.getById(paused)!!.dispatched)
     }
 
+    @Test fun removingKeepsActiveRowsAndDropsEmptyGroups() = runTest {
+        val groupId = dao.insertGroup(DownloadGroupEntity(name = "Trip", createdAt = 1))
+        val done = dao.insert(DownloadEntity(url = "https://x.org/d", groupId = groupId, status = DownloadStatus.COMPLETED, createdAt = 1, updatedAt = 1))
+        val queued = insert("https://x.org/q")
+
+        assertEquals(1, dao.delete(listOf(done, queued))) // the queued one is not deleted
+        assertEquals(1, dao.deleteEmptyGroups())
+        assertEquals(null, dao.getById(done))
+        assertEquals(DownloadStatus.QUEUED, dao.getById(queued)!!.status)
+    }
+
+    @Test fun progressStoresTheSpeed() = runTest {
+        val id = insert()
+        dao.markRunning(id, "/p/1.part", 2)
+        dao.updateProgress(id, 10, 100, 3, bytesPerSecond = 2048.0)
+        assertEquals(2048.0, dao.getById(id)!!.bytesPerSecond!!, 0.0)
+    }
+
     @Test fun observeAllListsNewestFirst() = runTest {
         val older = insert("https://x.org/1", createdAt = 1)
         val newer = insert("https://x.org/2", createdAt = 2)

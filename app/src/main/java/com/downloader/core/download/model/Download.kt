@@ -87,7 +87,17 @@ data class Download(
     val destinationUri: String?,
     val createdAt: Long,
     val completedAt: Long?,
+    /** Smoothed download speed while running. */
+    val bytesPerSecond: Double? = null,
 ) {
+    /** Seconds left while running, or null when the size or speed is unknown. */
+    val secondsLeft: Long?
+        get() {
+            val rate = bytesPerSecond ?: return null
+            if (status != DownloadStatus.RUNNING || totalBytes <= 0 || rate < 1.0) return null
+            return ((totalBytes - downloadedBytes).coerceAtLeast(0) / rate).toLong()
+        }
+
     /** 0..1, or null when the total size is unknown. */
     val progress: Float?
         get() = if (totalBytes > 0) (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else null

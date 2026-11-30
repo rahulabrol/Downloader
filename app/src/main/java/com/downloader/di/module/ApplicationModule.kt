@@ -1,19 +1,26 @@
 package com.downloader.di.module
 
 import com.downloader.BuildConfig
-import com.downloader.data.api.ApiHelper
 import com.downloader.data.api.ApiService
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import javax.inject.Qualifier
 import javax.inject.Singleton
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class ApplicationScope
 
 /**
  * Created by Rahul Abrol on 7/9/20.
@@ -57,7 +64,9 @@ object ApplicationModule {
     @Singleton
     fun provideApiService(retrofit: Retrofit): ApiService = retrofit.create(ApiService::class.java)
 
+    /** For work that must outlive a screen, such as a deferred "remove" behind an Undo snackbar. */
     @Provides
     @Singleton
-    fun provideApiHelper(apiService: ApiService): ApiHelper = ApiHelper(apiService)
+    @ApplicationScope
+    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }

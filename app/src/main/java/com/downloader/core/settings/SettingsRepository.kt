@@ -40,14 +40,19 @@ class SettingsRepository @Inject constructor(
         destinationOf(location, prefs[KEY_FOLDER_URI])
     }
 
+    /**
+     * Keeps access to a folder picked with the system picker across reboots; the picker's own grant
+     * is temporary. Throws [SecurityException] if the grant cannot be kept.
+     */
+    fun keepFolderAccess(treeUri: String) {
+        context.contentResolver.takePersistableUriPermission(
+            Uri.parse(treeUri),
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        )
+    }
+
     suspend fun setDestination(destination: Destination) {
-        if (destination is Destination.Folder) {
-            // Keep access to the folder across reboots; the picker grant alone is temporary.
-            context.contentResolver.takePersistableUriPermission(
-                Uri.parse(destination.treeUri),
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
-        }
+        if (destination is Destination.Folder) keepFolderAccess(destination.treeUri)
         val (location, folderUri) = destination.toSaveLocation()
         store.edit { prefs ->
             prefs[KEY_SAVE_LOCATION] = location.name

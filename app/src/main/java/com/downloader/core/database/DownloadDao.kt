@@ -62,9 +62,15 @@ interface DownloadDao {
 
     @Query(
         """UPDATE downloads SET downloadedBytes = :downloadedBytes, totalBytes = :totalBytes,
-           updatedAt = :now WHERE id = :id AND status = 'RUNNING'"""
+           bytesPerSecond = :bytesPerSecond, updatedAt = :now WHERE id = :id AND status = 'RUNNING'"""
     )
-    suspend fun updateProgress(id: Long, downloadedBytes: Long, totalBytes: Long, now: Long): Int
+    suspend fun updateProgress(
+        id: Long,
+        downloadedBytes: Long,
+        totalBytes: Long,
+        now: Long,
+        bytesPerSecond: Double? = null,
+    ): Int
 
     /** PAUSED is accepted too: a pause that lands after the last byte should not lose the file. */
     @Query(
@@ -106,6 +112,16 @@ interface DownloadDao {
 
     @Query("UPDATE downloads SET tempPath = NULL, downloadedBytes = 0 WHERE id = :id")
     suspend fun clearPartial(id: Long)
+
+    /** Removes rows from the list. Only for downloads that are not queued or running. */
+    @Query("DELETE FROM downloads WHERE id IN (:ids) AND status NOT IN ('QUEUED', 'RUNNING')")
+    suspend fun delete(ids: List<Long>): Int
+
+    @Query("SELECT * FROM downloads WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<Long>): List<DownloadEntity>
+
+    @Query("DELETE FROM download_groups WHERE id NOT IN (SELECT DISTINCT groupId FROM downloads WHERE groupId IS NOT NULL)")
+    suspend fun deleteEmptyGroups(): Int
 
     // --- Scheduler ---
 

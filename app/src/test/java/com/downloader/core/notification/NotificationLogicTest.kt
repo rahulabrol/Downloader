@@ -111,6 +111,12 @@ class DownloadTransitionsTest {
         )
     }
 
+    @Test fun `removing a download from the list clears its notice`() {
+        val t = DownloadTransitions()
+        t.update(listOf(download(1, DownloadStatus.COMPLETED), download(2, DownloadStatus.COMPLETED)))
+        assertEquals(listOf(DownloadTransitions.Event.Clear(1)), t.update(listOf(download(2, DownloadStatus.COMPLETED))))
+    }
+
     @Test fun `downloads in a batch are left to the batch notification`() {
         val t = DownloadTransitions()
         t.update(listOf(download(1, DownloadStatus.RUNNING, groupId = 7)))
