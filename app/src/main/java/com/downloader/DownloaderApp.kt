@@ -4,10 +4,14 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.downloader.core.download.DownloadManager
+import com.downloader.core.download.DownloadScheduler
+import com.downloader.core.download.NetworkMonitor
+import com.downloader.core.settings.SettingsRepository
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -20,6 +24,9 @@ class DownloaderApp : Application(), Configuration.Provider {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var downloadManager: DownloadManager
+    @Inject lateinit var scheduler: DownloadScheduler
+    @Inject lateinit var settings: SettingsRepository
+    @Inject lateinit var networkMonitor: NetworkMonitor
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -36,6 +43,12 @@ class DownloaderApp : Application(), Configuration.Provider {
         appScope.launch {
             runCatching { downloadManager.reconcile() }
                 .onFailure { Timber.e(it, "Could not reschedule queued downloads") }
+            // Re-run the scheduler whenever its rules change: downloads at once, Wi-Fi only,
+            // battery setting, or switching between Wi-Fi and mobile data.
+            combine(settings.schedulingConfig, networkMonitor.unmeteredChanges) { _, _ -> }
+                .collect {
+                    runCatching { scheduler.dispatch() }.onFailure { Timber.e(it, "Scheduler failed") }
+                }
         }
     }
 }

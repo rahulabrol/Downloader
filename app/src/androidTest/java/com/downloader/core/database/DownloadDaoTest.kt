@@ -28,11 +28,13 @@ class DownloadDaoTest {
 
     @After fun tearDown() = db.close()
 
+    /** Inserts a queued row that already holds a scheduler slot, as a worker would see it. */
     private suspend fun insert(url: String = "https://x.org/a.pdf", createdAt: Long = 1) =
         dao.insert(
             DownloadEntity(
                 url = url,
                 headers = mapOf("Authorization" to "Bearer t"),
+                dispatched = true,
                 createdAt = createdAt,
                 updatedAt = createdAt,
             )
@@ -94,10 +96,28 @@ class DownloadDaoTest {
         assertEquals(null, row.errorMessage)
     }
 
+    @Test fun workerCannotStartWithoutASlot() = runTest {
+        val id = dao.insert(DownloadEntity(url = "https://x.org/b", createdAt = 1, updatedAt = 1))
+        assertEquals(0, dao.markRunning(id, "/p/1.part", 2))
+        assertEquals(1, dao.markDispatched(id, 2))
+        assertEquals(1, dao.markRunning(id, "/p/1.part", 3))
+    }
+
+    @Test fun leavingTheActiveStatesFreesTheSlot() = runTest {
+        val id = insert()
+        dao.markRunning(id, "/p/1.part", 2)
+        dao.markCompleted(id, "file:///d/a.pdf", "a.pdf", 100, 3)
+        assertEquals(false, dao.getById(id)!!.dispatched)
+
+        val paused = insert("https://x.org/p")
+        dao.transition(paused, listOf(DownloadStatus.QUEUED), DownloadStatus.PAUSED, 2)
+        assertEquals(false, dao.getById(paused)!!.dispatched)
+    }
+
     @Test fun observeAllListsNewestFirst() = runTest {
         val older = insert("https://x.org/1", createdAt = 1)
         val newer = insert("https://x.org/2", createdAt = 2)
         assertEquals(listOf(newer, older), dao.observeAll().first().map { it.id })
-        assertEquals(listOf(older, newer).toSet(), dao.getActive().map { it.id }.toSet())
+        assertEquals(listOf(older, newer).toSet(), dao.getDispatchedActive().map { it.id }.toSet())
     }
 }

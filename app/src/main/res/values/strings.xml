@@ -8,4 +8,19 @@
     <string name="save_to_app_storage">App storage only</string>
     <string name="saving_to">New downloads go to: %1$s</string>
     <string name="folder_unavailable">Couldn\'t get access to that folder</string>
+    <string name="download_all">Download all photos</string>
+    <string name="download_all_batch_name">Picsum photos</string>
+    <string name="batch_actions">Latest batch</string>
+    <string name="batch_pause">Pause batch</string>
+    <string name="batch_resume">Resume batch</string>
+    <string name="batch_retry">Retry failed in batch</string>
+    <string name="batch_cancel">Cancel batch</string>
+    <string name="downloads_at_once">Downloads at once</string>
+    <string name="wifi_only">Only on Wi-Fi</string>
+    <string name="wait_battery_low">Wait while battery is low</string>
+    <string name="batch_queued">Queued %1$d photos</string>
+    <string name="batch_progress">%1$s: %2$d of %3$d done · %4$d left</string>
+    <string name="batch_progress_paused">%1$s: %2$d of %3$d done · paused</string>
+    <string name="batch_progress_done">%1$s: %2$d of %3$d done</string>
+    <string name="batch_progress_failed">, %1$d failed</string>
 </resources>

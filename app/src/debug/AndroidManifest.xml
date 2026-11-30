@@ -11,6 +11,10 @@
                 <action android:name="com.downloader.debug.PAUSE" />
                 <action android:name="com.downloader.debug.RESUME" />
                 <action android:name="com.downloader.debug.CANCEL" />
+                <action android:name="com.downloader.debug.ENQUEUE_BATCH" />
+                <action android:name="com.downloader.debug.PAUSE_GROUP" />
+                <action android:name="com.downloader.debug.RESUME_GROUP" />
+                <action android:name="com.downloader.debug.CANCEL_GROUP" />
             </intent-filter>
         </receiver>
     </application>

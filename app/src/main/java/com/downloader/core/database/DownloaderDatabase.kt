@@ -8,12 +8,14 @@ import androidx.room.TypeConverters
 import kotlinx.serialization.json.Json
 
 @Database(
-    entities = [DownloadEntity::class],
-    version = 2,
+    entities = [DownloadEntity::class, DownloadGroupEntity::class],
+    version = 3,
     exportSchema = true,
     autoMigrations = [
         // v2: saveLocation + folderUri (Phase 2 storage destinations).
         AutoMigration(from = 1, to = 2),
+        // v3: download_groups table + dispatched flag (Phase 3 batches and scheduler).
+        AutoMigration(from = 2, to = 3),
     ],
 )
 @TypeConverters(Converters::class)

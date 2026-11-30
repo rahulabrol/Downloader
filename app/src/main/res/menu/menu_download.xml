@@ -1,6 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
+        android:id="@+id/menu_download_all"
+        android:title="@string/download_all" />
+    <item
+        android:id="@+id/menu_batch"
+        android:title="@string/batch_actions">
+        <menu>
+            <item
+                android:id="@+id/batch_pause"
+                android:title="@string/batch_pause" />
+            <item
+                android:id="@+id/batch_resume"
+                android:title="@string/batch_resume" />
+            <item
+                android:id="@+id/batch_retry"
+                android:title="@string/batch_retry" />
+            <item
+                android:id="@+id/batch_cancel"
+                android:title="@string/batch_cancel" />
+        </menu>
+    </item>
+    <item
         android:id="@+id/menu_save_to"
         android:title="@string/save_to">
         <menu>
@@ -20,4 +41,25 @@
             </group>
         </menu>
     </item>
+    <item
+        android:id="@+id/menu_max_concurrent"
+        android:title="@string/downloads_at_once">
+        <menu>
+            <group android:checkableBehavior="single">
+                <item android:id="@+id/max_1" android:title="1" />
+                <item android:id="@+id/max_2" android:title="2" />
+                <item android:id="@+id/max_3" android:title="3" />
+                <item android:id="@+id/max_4" android:title="4" />
+                <item android:id="@+id/max_5" android:title="5" />
+            </group>
+        </menu>
+    </item>
+    <item
+        android:id="@+id/menu_wifi_only"
+        android:checkable="true"
+        android:title="@string/wifi_only" />
+    <item
+        android:id="@+id/menu_battery"
+        android:checkable="true"
+        android:title="@string/wait_battery_low" />
 </menu>

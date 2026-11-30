@@ -10,7 +10,9 @@ import com.downloader.R
 import com.downloader.core.download.DownloadManager
 import com.downloader.core.download.model.Destination
 import com.downloader.core.download.model.Download
+import com.downloader.core.download.model.DownloadGroup
 import com.downloader.core.download.model.DownloadRequest
+import com.downloader.core.download.model.SchedulingConfig
 import com.downloader.core.settings.SettingsRepository
 import com.downloader.data.repository.MainRepository
 import com.downloader.utils.Resource
@@ -47,6 +49,13 @@ class MainViewModel @Inject constructor(
         .map { downloads -> downloads.distinctBy { it.url }.associateBy { it.url } }
         .asLiveData()
 
+    /** The newest batch, for the progress line in the toolbar. */
+    val latestGroup: LiveData<DownloadGroup?> = downloadManager.observeGroups()
+        .map { it.firstOrNull() }
+        .asLiveData()
+
+    val schedulingConfig: LiveData<SchedulingConfig> = settings.schedulingConfig.asLiveData()
+
     /** The "Save to" setting for new downloads. */
     val destination: LiveData<Destination> = settings.destination.asLiveData()
 
@@ -74,6 +83,21 @@ class MainViewModel @Inject constructor(
     fun download(url: String) = launchAction {
         downloadManager.enqueue(DownloadRequest(url = url))
     }
+
+    fun downloadAll(urls: List<String>, batchName: String) = launchAction {
+        if (urls.isEmpty()) return@launchAction
+        downloadManager.enqueueAll(urls.map { DownloadRequest(url = it) }, batchName)
+        _messages.send(UiMessage.Resource(R.string.batch_queued, listOf(urls.size)))
+    }
+
+    fun pauseGroup(group: DownloadGroup) = launchAction { downloadManager.pauseGroup(group.id) }
+    fun resumeGroup(group: DownloadGroup) = launchAction { downloadManager.resumeGroup(group.id) }
+    fun retryGroup(group: DownloadGroup) = launchAction { downloadManager.retryGroup(group.id) }
+    fun cancelGroup(group: DownloadGroup) = launchAction { downloadManager.cancelGroup(group.id) }
+
+    fun setMaxConcurrent(value: Int) = launchAction { settings.setMaxConcurrent(value) }
+    fun setWifiOnly(value: Boolean) = launchAction { settings.setWifiOnly(value) }
+    fun setWaitWhileBatteryLow(value: Boolean) = launchAction { settings.setWaitWhileBatteryLow(value) }
 
     fun pause(download: Download) = launchAction { downloadManager.pause(download.id) }
     fun resume(download: Download) = launchAction { downloadManager.resume(download.id) }

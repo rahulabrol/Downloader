@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.downloader.R
 import com.downloader.core.download.model.Destination
 import com.downloader.core.download.model.Download
+import com.downloader.core.download.model.DownloadGroup
 import com.downloader.data.model.Example
 import com.downloader.databinding.ActivityDownloadBinding
 import com.downloader.ui.main.adapter.DownloaderAdapter
@@ -37,6 +38,10 @@ import kotlinx.coroutines.launch
  */
 @AndroidEntryPoint
 class DownloadActivity : AppCompatActivity() {
+
+    private companion object {
+        val maxConcurrentItems = mapOf(R.id.max_1 to 1, R.id.max_2 to 2, R.id.max_3 to 3, R.id.max_4 to 4, R.id.max_5 to 5)
+    }
 
     private val viewModel: MainViewModel by viewModels()
 
@@ -111,10 +116,48 @@ class DownloadActivity : AppCompatActivity() {
             Destination.ByFileType, null -> R.id.save_by_file_type
         }
         menu.findItem(checkedId)?.isChecked = true
+
+        viewModel.schedulingConfig.value?.let { config ->
+            maxConcurrentItems.entries.firstOrNull { it.value == config.maxConcurrent }
+                ?.let { menu.findItem(it.key)?.isChecked = true }
+            menu.findItem(R.id.menu_wifi_only)?.isChecked = config.wifiOnly
+            menu.findItem(R.id.menu_battery)?.isChecked = config.waitWhileBatteryLow
+        }
+        menu.findItem(R.id.menu_batch)?.isVisible = viewModel.latestGroup.value != null
         return super.onPrepareOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        maxConcurrentItems[item.itemId]?.let {
+            viewModel.setMaxConcurrent(it)
+            return true
+        }
+        val group: DownloadGroup? = viewModel.latestGroup.value
+        when (item.itemId) {
+            R.id.menu_download_all -> {
+                viewModel.downloadAll(downloaderAdapter.urlList.mapNotNull { it.downloadUrl }, getString(R.string.download_all_batch_name))
+                return true
+            }
+            R.id.menu_wifi_only -> {
+                viewModel.setWifiOnly(!item.isChecked)
+                return true
+            }
+            R.id.menu_battery -> {
+                viewModel.setWaitWhileBatteryLow(!item.isChecked)
+                return true
+            }
+            R.id.batch_pause, R.id.batch_resume, R.id.batch_retry, R.id.batch_cancel -> {
+                group ?: return true
+                when (item.itemId) {
+                    R.id.batch_pause -> viewModel.pauseGroup(group)
+                    R.id.batch_resume -> viewModel.resumeGroup(group)
+                    R.id.batch_retry -> viewModel.retryGroup(group)
+                    else -> viewModel.cancelGroup(group)
+                }
+                return true
+            }
+        }
+
         val destination = when (item.itemId) {
             R.id.save_by_file_type -> Destination.ByFileType
             R.id.save_downloads -> Destination.Downloads
@@ -127,6 +170,19 @@ class DownloadActivity : AppCompatActivity() {
         }
         viewModel.setDestination(destination, item.title.toString())
         return true
+    }
+
+    private fun batchSummary(group: DownloadGroup): String {
+        val base = when {
+            group.activeFiles > 0 -> getString(
+                R.string.batch_progress, group.name, group.completedFiles, group.totalFiles, group.activeFiles,
+            )
+            group.pausedFiles > 0 -> getString(
+                R.string.batch_progress_paused, group.name, group.completedFiles, group.totalFiles,
+            )
+            else -> getString(R.string.batch_progress_done, group.name, group.completedFiles, group.totalFiles)
+        }
+        return if (group.failedFiles > 0) base + getString(R.string.batch_progress_failed, group.failedFiles) else base
     }
 
     private fun setupObservers() {
@@ -157,6 +213,11 @@ class DownloadActivity : AppCompatActivity() {
 
         viewModel.downloadsByUrl.observe(this) { downloaderAdapter.downloads = it }
         viewModel.destination.observe(this) { invalidateOptionsMenu() }
+        viewModel.schedulingConfig.observe(this) { invalidateOptionsMenu() }
+        viewModel.latestGroup.observe(this) { group ->
+            supportActionBar?.subtitle = group?.let(::batchSummary)
+            invalidateOptionsMenu()
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

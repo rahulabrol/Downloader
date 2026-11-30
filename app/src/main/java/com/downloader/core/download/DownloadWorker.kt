@@ -30,6 +30,7 @@ class DownloadWorker @AssistedInject constructor(
     private val fileStore: FileStore,
     private val notifications: DownloadNotifications,
     private val locks: DownloadLocks,
+    private val scheduler: DownloadScheduler,
 ) : CoroutineWorker(context, params) {
 
     private val downloadId = inputData.getLong(KEY_DOWNLOAD_ID, -1)
@@ -42,7 +43,13 @@ class DownloadWorker @AssistedInject constructor(
 
     // The lock makes a resumed worker wait until a just-stopped worker for the same row has unwound,
     // so two workers never write the same .part file.
-    override suspend fun doWork(): Result = locks.of(downloadId).withLock { run() }
+    override suspend fun doWork(): Result =
+        try {
+            locks.of(downloadId).withLock { run() }
+        } finally {
+            // This download may have freed its slot (finished, failed, paused): start the next one.
+            withContext(NonCancellable) { scheduler.dispatch() }
+        }
 
     private suspend fun run(): Result {
         val partFile = fileStore.partFileFor(downloadId)

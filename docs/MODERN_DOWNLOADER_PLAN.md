@@ -162,11 +162,15 @@ No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
 - ✅ Verified: 26 JVM tests, 16 instrumented tests (real MediaStore saves, concurrent same-name saves, migration). On the emulator (API 37): photo → `Pictures/Downloader`, PDF → `Download/Downloader`, six same-name PDFs → six distinct files, picked folder → `Documents/dummy.pdf`, 10 GB file → fails at once with "needs 20.0 GB, 8.1 GB free".
 - Not verified: Android 9 and below (no API ≤ 28 emulator installed).
 
-### Phase 3 — Multiple downloads, queue & controls
-- [ ] `enqueueAll` + `download_groups`, `DownloadScheduler` with max-concurrency.
-- [ ] Pause / resume / retry / cancel (single + group), priority ordering.
-- [ ] Constraints: Wi-Fi-only, battery-not-low (per request + global setting).
-- ✅ Exit: enqueue 20 mixed URLs, 3 run at a time, pause/resume mid-file resumes from byte offset.
+### Phase 3 — Multiple downloads, queue & controls ✅ done
+- [x] Batches: `download_groups` table (Room v3, auto-migration + test); `enqueueAll` inserts a group and its rows in one transaction and rejects the whole batch if any URL is invalid.
+- [x] `DownloadScheduler`: only dispatched rows get WorkManager work, at most N at once (1–5, default 3), by priority then age. Workers call it when they finish; settings and network changes trigger it too. Pure planning logic in `DispatchPlanner`.
+- [x] Wi-Fi only (global setting or per request): only dispatched while unmetered, so a waiting row never holds a slot; losing Wi-Fi stops those rows and gives their slots to the rest. "Wait while battery is low" as a WorkManager constraint.
+- [x] Pause / resume / retry / cancel for single downloads and whole batches; batch progress (`observeGroup(s)`: files and bytes, cancelled files excluded).
+- [x] WorkManager, settings and network behind small interfaces (`WorkScheduler`, `SchedulingConfigSource`, `NetworkStatus`) so the scheduler is tested with fakes.
+- [x] Picsum screen: "Download all photos" (a batch), latest batch actions, downloads at once, Wi-Fi only, battery setting, batch progress in the toolbar.
+- ✅ Verified: 33 JVM tests, 29 instrumented tests (scheduler against a real DB: 20 downloads three at a time, priority, Wi-Fi loss, group progress/pause, migrations). On the emulator: a 20-file mixed batch never ran more than 3 at once; pausing the batch froze it, resuming restarted 3 with 206 responses, all 20 finished and the six 100 MB files have identical checksums; with Wi-Fi only on mobile data a download waited and started by itself once Wi-Fi returned.
+- Known: a download in WorkManager's retry backoff keeps its slot (at most 5 attempts).
 
 ### Phase 4 — Notifications
 - [ ] Channels, per-download progress notification with actions, batch summary, completion/failure notifications, tap-to-open.

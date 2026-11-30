@@ -92,3 +92,40 @@ data class Download(
     val progress: Float?
         get() = if (totalBytes > 0) (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else null
 }
+
+/** A batch of downloads enqueued together, with its combined progress. */
+data class DownloadGroup(
+    val id: Long,
+    val name: String,
+    /** Files in the batch, not counting cancelled ones. */
+    val totalFiles: Int,
+    val completedFiles: Int,
+    val failedFiles: Int,
+    /** Queued or running. */
+    val activeFiles: Int,
+    val pausedFiles: Int,
+    val downloadedBytes: Long,
+    /** Sum of the known file sizes; null while any unfinished file's size is still unknown. */
+    val totalBytes: Long?,
+    val createdAt: Long,
+) {
+    /** By bytes when every size is known, otherwise by finished files. */
+    val progress: Float
+        get() = when {
+            totalFiles == 0 -> 0f
+            totalBytes != null && totalBytes > 0 -> (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f)
+            else -> completedFiles.toFloat() / totalFiles
+        }
+}
+
+/** Settings that decide when downloads may run. */
+data class SchedulingConfig(
+    val maxConcurrent: Int = DEFAULT_MAX_CONCURRENT,
+    val wifiOnly: Boolean = false,
+    val waitWhileBatteryLow: Boolean = false,
+) {
+    companion object {
+        const val DEFAULT_MAX_CONCURRENT = 3
+        val ALLOWED_MAX_CONCURRENT = 1..5
+    }
+}

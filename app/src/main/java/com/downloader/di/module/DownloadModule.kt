@@ -9,6 +9,12 @@ import com.downloader.core.download.AndroidFileStore
 import com.downloader.core.download.DownloadManager
 import com.downloader.core.download.DownloadManagerImpl
 import com.downloader.core.download.FileStore
+import com.downloader.core.download.NetworkMonitor
+import com.downloader.core.download.NetworkStatus
+import com.downloader.core.download.SchedulingConfigSource
+import com.downloader.core.download.WorkManagerWorkScheduler
+import com.downloader.core.download.WorkScheduler
+import com.downloader.core.settings.SettingsRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -26,6 +32,15 @@ abstract class DownloadModule {
 
     @Binds
     abstract fun bindFileStore(impl: AndroidFileStore): FileStore
+
+    @Binds
+    abstract fun bindWorkScheduler(impl: WorkManagerWorkScheduler): WorkScheduler
+
+    @Binds
+    abstract fun bindSchedulingConfig(impl: SettingsRepository): SchedulingConfigSource
+
+    @Binds
+    abstract fun bindNetworkStatus(impl: NetworkMonitor): NetworkStatus
 
     companion object {
         @Provides

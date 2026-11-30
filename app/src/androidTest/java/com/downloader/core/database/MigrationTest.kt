@@ -39,6 +39,26 @@ class MigrationTest {
         }
     }
 
+    @Test fun v2ToV3AddsGroupsAndTheDispatchedFlag() {
+        helper.createDatabase(TEST_DB, 2).apply {
+            execSQL(
+                """INSERT INTO downloads (url, category, totalBytes, downloadedBytes, status, retryCount,
+                   headers, networkPolicy, priority, saveLocation, createdAt, updatedAt)
+                   VALUES ('https://x.org/a.pdf', 'DOCUMENT', 100, 40, 'QUEUED', 0, '{}', 'ANY', 0, 'DOWNLOADS', 1, 1)"""
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 3, true)
+
+        db.query("SELECT saveLocation, dispatched FROM downloads").use { c ->
+            c.moveToFirst()
+            assertEquals("DOWNLOADS", c.getString(0))
+            assertEquals(0, c.getInt(1))
+        }
+        db.execSQL("INSERT INTO download_groups (name, createdAt) VALUES ('Trip', 1)")
+    }
+
     private companion object {
         const val TEST_DB = "migration-test"
     }
