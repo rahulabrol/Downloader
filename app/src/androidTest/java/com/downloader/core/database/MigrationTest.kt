@@ -1,0 +1,45 @@
+package com.downloader.core.database
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class MigrationTest {
+
+    @get:Rule
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        DownloaderDatabase::class.java,
+    )
+
+    @Test fun v1RowsSurviveAndGetTheDefaultSaveLocation() {
+        helper.createDatabase(TEST_DB, 1).apply {
+            execSQL(
+                """INSERT INTO downloads (url, category, totalBytes, downloadedBytes, status, retryCount,
+                   headers, networkPolicy, priority, createdAt, updatedAt)
+                   VALUES ('https://x.org/a.pdf', 'DOCUMENT', 100, 40, 'PAUSED', 0, '{}', 'ANY', 0, 1, 1)"""
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 2, true)
+
+        db.query("SELECT url, status, downloadedBytes, saveLocation, folderUri FROM downloads").use { c ->
+            c.moveToFirst()
+            assertEquals("https://x.org/a.pdf", c.getString(0))
+            assertEquals("PAUSED", c.getString(1))
+            assertEquals(40L, c.getLong(2))
+            assertEquals("BY_FILE_TYPE", c.getString(3))
+            assertEquals(true, c.isNull(4))
+        }
+    }
+
+    private companion object {
+        const val TEST_DB = "migration-test"
+    }
+}

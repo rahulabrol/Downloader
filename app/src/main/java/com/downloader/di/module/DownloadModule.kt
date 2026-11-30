@@ -5,7 +5,7 @@ import androidx.room.Room
 import androidx.work.WorkManager
 import com.downloader.core.database.DownloadDao
 import com.downloader.core.database.DownloaderDatabase
-import com.downloader.core.download.AppPrivateFileStore
+import com.downloader.core.download.AndroidFileStore
 import com.downloader.core.download.DownloadManager
 import com.downloader.core.download.DownloadManagerImpl
 import com.downloader.core.download.FileStore
@@ -25,7 +25,7 @@ abstract class DownloadModule {
     abstract fun bindDownloadManager(impl: DownloadManagerImpl): DownloadManager
 
     @Binds
-    abstract fun bindFileStore(impl: AppPrivateFileStore): FileStore
+    abstract fun bindFileStore(impl: AndroidFileStore): FileStore
 
     companion object {
         @Provides

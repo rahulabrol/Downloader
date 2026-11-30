@@ -1,12 +1,21 @@
 package com.downloader.core.database
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import kotlinx.serialization.json.Json
 
-@Database(entities = [DownloadEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [DownloadEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [
+        // v2: saveLocation + folderUri (Phase 2 storage destinations).
+        AutoMigration(from = 1, to = 2),
+    ],
+)
 @TypeConverters(Converters::class)
 abstract class DownloaderDatabase : RoomDatabase() {
     abstract fun downloadDao(): DownloadDao

@@ -55,6 +55,11 @@ android {
         }
     }
 
+    sourceSets {
+        // Lets MigrationTestHelper read the exported Room schemas.
+        getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    }
+
     lint {
         abortOnError = false
     }
@@ -75,6 +80,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.datastore.preferences)
 
     implementation(libs.bundles.network)
     implementation(libs.coil)
@@ -92,4 +98,5 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.androidx.room.testing)
 }

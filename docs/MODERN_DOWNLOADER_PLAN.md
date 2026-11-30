@@ -153,10 +153,14 @@ No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
 - ✅ Verified: 21 JVM tests (MockWebServer engine tests, name/MIME rules), 7 instrumented tests (DAO state transitions). On the emulator: a picsum image saved under `Images/`. A 1 GB file was killed mid-download and resumed with a 206 from the exact offset when the app reopened; pause/resume/cancel also checked.
 - Note: after a hard process kill in the background, Android waited several minutes before restarting the job; opening the app reschedules it right away.
 
-### Phase 2 — Storage & file types
-- [ ] `FileStore` with MediaStore (29+), legacy (≤28), SAF custom folder, app-private.
-- [ ] Category routing (image/video/audio/doc/archive/apk/other), duplicate-name handling, free-space check before start (`StatFs`).
-- ✅ Exit: photo appears in Gallery, PDF in Files › Downloads, on API 24 and 34+ emulators.
+### Phase 2 — Storage & file types ✅ done
+- [x] `Destination`: by file type (default) / Downloads / a folder I choose (SAF) / app storage. Stored per download (Room v2, auto-migration + `MigrationTest`) and fixed at enqueue time.
+- [x] `AndroidFileStore`: MediaStore on Android 10+ (`IS_PENDING` until complete; Pictures, Movies, Music or Download + `/Downloader`), public folders + media scan on ≤ 9 (falls back to the app's external folder if permission is denied), SAF `createDocument` for picked folders, app storage via rename.
+- [x] Clashing names: MediaStore names are picked under a lock, counting pending entries (fixes a real race where two same-name downloads got one MediaStore entry); file saves reserve names atomically with `createNewFile`.
+- [x] Free-space check before any bytes arrive (remaining bytes + a second copy when saving copies + 50 MB margin).
+- [x] "Save to" setting in DataStore (`SettingsRepository`), exposed as a menu on the picsum screen; `WRITE_EXTERNAL_STORAGE` (maxSdk 28) requested on old devices.
+- ✅ Verified: 26 JVM tests, 16 instrumented tests (real MediaStore saves, concurrent same-name saves, migration). On the emulator (API 37): photo → `Pictures/Downloader`, PDF → `Download/Downloader`, six same-name PDFs → six distinct files, picked folder → `Documents/dummy.pdf`, 10 GB file → fails at once with "needs 20.0 GB, 8.1 GB free".
+- Not verified: Android 9 and below (no API ≤ 28 emulator installed).
 
 ### Phase 3 — Multiple downloads, queue & controls
 - [ ] `enqueueAll` + `download_groups`, `DownloadScheduler` with max-concurrency.

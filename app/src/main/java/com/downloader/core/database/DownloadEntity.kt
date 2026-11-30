@@ -8,6 +8,8 @@ import com.downloader.core.download.model.Download
 import com.downloader.core.download.model.DownloadCategory
 import com.downloader.core.download.model.DownloadStatus
 import com.downloader.core.download.model.NetworkPolicy
+import com.downloader.core.download.model.SaveLocation
+import com.downloader.core.download.model.destinationOf
 
 @Entity(
     tableName = "downloads",
@@ -34,10 +36,15 @@ data class DownloadEntity(
     val headers: Map<String, String> = emptyMap(),
     val networkPolicy: NetworkPolicy = NetworkPolicy.ANY,
     val priority: Int = 0,
+    @ColumnInfo(defaultValue = "BY_FILE_TYPE") val saveLocation: SaveLocation = SaveLocation.BY_FILE_TYPE,
+    /** SAF tree URI when [saveLocation] is CUSTOM_FOLDER. */
+    val folderUri: String? = null,
     val createdAt: Long,
     val updatedAt: Long,
     val completedAt: Long? = null,
-)
+) {
+    val destination get() = destinationOf(saveLocation, folderUri)
+}
 
 fun DownloadEntity.toDownload() = Download(
     id = id,

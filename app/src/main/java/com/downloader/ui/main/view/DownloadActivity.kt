@@ -1,10 +1,17 @@
 package com.downloader.ui.main.view
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -13,6 +20,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.downloader.R
+import com.downloader.core.download.model.Destination
 import com.downloader.core.download.model.Download
 import com.downloader.data.model.Example
 import com.downloader.databinding.ActivityDownloadBinding
@@ -32,6 +41,18 @@ class DownloadActivity : AppCompatActivity() {
     private val viewModel: MainViewModel by viewModels()
 
     private lateinit var binding: ActivityDownloadBinding
+
+    private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        uri?.let {
+            val label = it.lastPathSegment?.substringAfter(':')?.ifBlank { null } ?: getString(R.string.save_to_folder)
+            viewModel.setDestination(Destination.Folder(it.toString()), label)
+        }
+    }
+
+    // Android 9 and below need this to write to the public folders; without it files go to the
+    // app's own folder on shared storage instead.
+    private val requestStoragePermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     private val downloaderAdapter by lazy {
         DownloaderAdapter(object : DownloaderAdapter.Listener {
@@ -68,6 +89,44 @@ class DownloadActivity : AppCompatActivity() {
         }
 
         setupObservers()
+
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestStoragePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.menu_download, menu)
+        return true
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        val checkedId = when (viewModel.destination.value) {
+            Destination.Downloads -> R.id.save_downloads
+            Destination.AppStorage -> R.id.save_app_storage
+            is Destination.Folder -> R.id.save_folder
+            Destination.ByFileType, null -> R.id.save_by_file_type
+        }
+        menu.findItem(checkedId)?.isChecked = true
+        return super.onPrepareOptionsMenu(menu)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        val destination = when (item.itemId) {
+            R.id.save_by_file_type -> Destination.ByFileType
+            R.id.save_downloads -> Destination.Downloads
+            R.id.save_app_storage -> Destination.AppStorage
+            R.id.save_folder -> {
+                pickFolder.launch(null)
+                return true
+            }
+            else -> return super.onOptionsItemSelected(item)
+        }
+        viewModel.setDestination(destination, item.title.toString())
+        return true
     }
 
     private fun setupObservers() {
@@ -97,11 +156,16 @@ class DownloadActivity : AppCompatActivity() {
         }
 
         viewModel.downloadsByUrl.observe(this) { downloaderAdapter.downloads = it }
+        viewModel.destination.observe(this) { invalidateOptionsMenu() }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.messages.collect { message ->
-                    Toast.makeText(this@DownloadActivity, message, Toast.LENGTH_SHORT).show()
+                    val text = when (message) {
+                        is MainViewModel.UiMessage.Text -> message.text
+                        is MainViewModel.UiMessage.Resource -> getString(message.resId, *message.args.toTypedArray())
+                    }
+                    Toast.makeText(this@DownloadActivity, text, Toast.LENGTH_SHORT).show()
                 }
             }
         }

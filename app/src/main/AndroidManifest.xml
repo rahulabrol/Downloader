@@ -11,6 +11,12 @@
     <!-- Declared now; the runtime request comes with the notification work in Phase 4. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Android 9 and below only: writing to the public Pictures/Movies/Music/Download folders.
+         Android 10+ saves through MediaStore, which needs no permission. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
     <application
         android:name=".DownloaderApp"
         android:allowBackup="true"

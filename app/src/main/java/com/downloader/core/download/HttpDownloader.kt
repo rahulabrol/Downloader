@@ -174,7 +174,7 @@ class HttpDownloader(
                 try {
                     out.write(buffer, 0, read)
                 } catch (e: IOException) {
-                    throw if (e.isDiskFull()) DownloadException.DiskFull(e) else e
+                    throw if (e.isDiskFull()) DownloadException.DiskFull(cause = e) else e
                 }
                 downloaded += read
                 val now = System.nanoTime()

@@ -15,6 +15,9 @@ import com.downloader.core.download.model.Download
 import com.downloader.core.download.model.DownloadStatus
 import com.downloader.core.download.model.NetworkPolicy
 import com.downloader.core.download.model.DownloadRequest
+import com.downloader.core.download.model.toSaveLocation
+import com.downloader.core.settings.SettingsRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
@@ -48,11 +51,15 @@ class DownloadManagerImpl @Inject constructor(
     private val workManager: WorkManager,
     private val fileStore: FileStore,
     private val locks: DownloadLocks,
+    private val settings: SettingsRepository,
 ) : DownloadManager {
 
     override suspend fun enqueue(request: DownloadRequest): Long {
         val url = request.url.trim()
         require(url.toHttpUrlOrNull() != null) { "Not a valid http(s) link: $url" }
+        // The destination is fixed at enqueue time, so changing the setting later
+        // does not move downloads that are already queued.
+        val (saveLocation, folderUri) = (request.destination ?: settings.destination.first()).toSaveLocation()
         val now = System.currentTimeMillis()
         val id = dao.insert(
             DownloadEntity(
@@ -61,6 +68,8 @@ class DownloadManagerImpl @Inject constructor(
                 headers = request.headers,
                 networkPolicy = request.networkPolicy,
                 priority = request.priority,
+                saveLocation = saveLocation,
+                folderUri = folderUri,
                 createdAt = now,
                 updatedAt = now,
             )

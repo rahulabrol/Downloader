@@ -20,7 +20,15 @@ sealed class DownloadException(message: String, val retryable: Boolean, cause: T
         cause = cause,
     )
 
-    class DiskFull(cause: Throwable? = null) : DownloadException("Not enough storage space", retryable = false, cause)
+    class DiskFull(message: String = "Not enough storage space", cause: Throwable? = null) :
+        DownloadException(message, retryable = false, cause)
+
+    /** The chosen folder was deleted or its access revoked. */
+    class FolderUnavailable(cause: Throwable? = null) : DownloadException(
+        message = "Can't save to the chosen folder. Pick it again under Save to.",
+        retryable = false,
+        cause = cause,
+    )
 
     /** The server answered in a way we cannot continue from (e.g. a Content-Range for other bytes). */
     class Protocol(message: String) : DownloadException(message, retryable = true)

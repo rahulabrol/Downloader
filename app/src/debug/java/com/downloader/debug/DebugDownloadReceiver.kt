@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.downloader.core.download.DownloadManager
+import com.downloader.core.download.model.Destination
 import com.downloader.core.download.model.DownloadRequest
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ import javax.inject.Inject
  * Debug-only hook for testing downloads from the command line:
  *
  *   adb shell am broadcast -a com.downloader.debug.ENQUEUE --es url https://example.org/big.zip
+ *       optional: --es dest bytype|downloads|app   (default: the Save to setting)
  *   adb shell am broadcast -a com.downloader.debug.PAUSE --el id 3   (also RESUME, CANCEL)
  */
 @AndroidEntryPoint
@@ -31,7 +33,14 @@ class DebugDownloadReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     "com.downloader.debug.ENQUEUE" -> {
                         val url = intent.getStringExtra("url") ?: return@launch
-                        Timber.i("Debug enqueue %s → id %d", url, downloadManager.enqueue(DownloadRequest(url)))
+                        val destination = when (intent.getStringExtra("dest")) {
+                            "bytype" -> Destination.ByFileType
+                            "downloads" -> Destination.Downloads
+                            "app" -> Destination.AppStorage
+                            else -> null
+                        }
+                        val id = downloadManager.enqueue(DownloadRequest(url, destination = destination))
+                        Timber.i("Debug enqueue %s → id %d", url, id)
                     }
                     "com.downloader.debug.PAUSE" -> downloadManager.pause(id)
                     "com.downloader.debug.RESUME" -> downloadManager.resume(id)

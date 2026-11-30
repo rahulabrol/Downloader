@@ -25,6 +25,39 @@ enum class DownloadCategory(val folderName: String) {
 
 enum class NetworkPolicy { ANY, UNMETERED_ONLY }
 
+/** Where a finished file is saved. */
+sealed interface Destination {
+    /** Shared storage, sorted by type: Pictures, Movies, Music or Download, each in a "Downloader" folder. */
+    data object ByFileType : Destination
+
+    /** Shared storage, everything in Download/Downloader. */
+    data object Downloads : Destination
+
+    /** Private to the app; removed when the app is uninstalled. */
+    data object AppStorage : Destination
+
+    /** A folder the user picked with the system folder picker (a SAF tree URI). */
+    data class Folder(val treeUri: String) : Destination
+}
+
+/** How a [Destination] is stored in the database. */
+enum class SaveLocation { BY_FILE_TYPE, DOWNLOADS, APP_STORAGE, CUSTOM_FOLDER }
+
+fun Destination.toSaveLocation(): Pair<SaveLocation, String?> = when (this) {
+    Destination.ByFileType -> SaveLocation.BY_FILE_TYPE to null
+    Destination.Downloads -> SaveLocation.DOWNLOADS to null
+    Destination.AppStorage -> SaveLocation.APP_STORAGE to null
+    is Destination.Folder -> SaveLocation.CUSTOM_FOLDER to treeUri
+}
+
+fun destinationOf(location: SaveLocation, folderUri: String?): Destination = when (location) {
+    SaveLocation.BY_FILE_TYPE -> Destination.ByFileType
+    SaveLocation.DOWNLOADS -> Destination.Downloads
+    SaveLocation.APP_STORAGE -> Destination.AppStorage
+    // A folder row without its URI can only come from a bad write; fall back to the default.
+    SaveLocation.CUSTOM_FOLDER -> folderUri?.let(Destination::Folder) ?: Destination.ByFileType
+}
+
 /** What the caller asks for. Everything except [url] is optional. */
 data class DownloadRequest(
     val url: String,
@@ -33,6 +66,8 @@ data class DownloadRequest(
     val headers: Map<String, String> = emptyMap(),
     val networkPolicy: NetworkPolicy = NetworkPolicy.ANY,
     val priority: Int = 0,
+    /** Null means the user's "Save to" setting. */
+    val destination: Destination? = null,
 )
 
 /** A download as the UI sees it. */

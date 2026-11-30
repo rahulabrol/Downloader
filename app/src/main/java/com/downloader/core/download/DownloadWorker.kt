@@ -81,6 +81,8 @@ class DownloadWorker @AssistedInject constructor(
                         lastModified = info.lastModified,
                         now = now(),
                     )
+                    // After the metadata write, so a failed check still shows the file's size.
+                    ensureEnoughSpace(entity, info)
                 },
                 onProgress = { downloaded, total ->
                     dao.updateProgress(downloadId, downloaded, total, now())
@@ -92,7 +94,7 @@ class DownloadWorker @AssistedInject constructor(
             val current = dao.getById(downloadId) ?: return Result.failure()
             val fileName = current.fileName
                 ?: FileNameResolver.resolve(entity.url, mimeType = current.mimeType, requestedName = entity.requestedFileName)
-            val saved = fileStore.save(partFile, fileName, current.mimeType, current.category)
+            val saved = fileStore.save(partFile, fileName, current.mimeType, current.category, current.destination)
             if (dao.markCompleted(downloadId, saved.uri, saved.fileName, result.bytesOnDisk, now()) == 0) {
                 // Cancelled while the file was being saved: honour the cancel.
                 fileStore.delete(saved.uri)
@@ -124,6 +126,25 @@ class DownloadWorker @AssistedInject constructor(
         }
     }
 
+    /**
+     * Fails fast, before any bytes arrive, when the file cannot fit. At the peak of a save that
+     * copies (shared storage, a picked folder) the `.part` file and the copy exist together.
+     */
+    private fun ensureEnoughSpace(entity: DownloadEntity, info: HttpDownloader.ResponseInfo) {
+        val total = info.totalBytes
+        if (total <= 0) return
+        val stillToDownload = total - info.resumedFrom
+        val copy = if (fileStore.copiesOnSave(entity.destination)) total else 0L
+        val needed = stillToDownload + copy + SPACE_MARGIN_BYTES
+        val available = fileStore.availableBytes()
+        if (available < needed) {
+            throw DownloadException.DiskFull(
+                "Not enough storage: needs ${DownloadNotifications.formatBytes(needed)}, " +
+                    "${DownloadNotifications.formatBytes(available)} free"
+            )
+        }
+    }
+
     private suspend fun updateForeground(title: String, downloaded: Long, total: Long, force: Boolean = false) {
         val now = System.currentTimeMillis()
         // Android drops notification updates that come faster than a few per second.
@@ -150,5 +171,7 @@ class DownloadWorker @AssistedInject constructor(
         const val KEY_TOTAL = "total"
         const val MAX_ATTEMPTS = 5
         private const val FOREGROUND_UPDATE_INTERVAL_MS = 1_000L
+        /** Headroom so a download never fills the device to the last byte. */
+        private const val SPACE_MARGIN_BYTES = 50L * 1024 * 1024
     }
 }
