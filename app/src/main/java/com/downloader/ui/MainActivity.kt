@@ -19,7 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -117,8 +116,8 @@ fun DownloaderAppUi(sharedText: String?, onSharedTextConsumed: () -> Unit) {
         scope.launch { snackbarHostState.showSnackbar(if (count == 1) "Download started" else "Downloading $count files") }
     }
 
+    // Each screen hosts the shared snackbar state in its own scaffold.
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             val entry by navController.currentBackStackEntryAsState()
             NavigationBar {
@@ -147,7 +146,7 @@ fun DownloaderAppUi(sharedText: String?, onSharedTextConsumed: () -> Unit) {
                 DownloadsScreen(snackbarHostState = snackbarHostState, onAdd = { addSheetText = "" })
             }
             composable<BrowseRoute> {
-                BrowseScreen(beforeDownload = askForNotifications, onQueued = confirmQueued)
+                BrowseScreen(snackbarHostState = snackbarHostState, beforeDownload = askForNotifications, onQueued = confirmQueued)
             }
             composable<SettingsRoute> {
                 SettingsScreen(snackbarHostState = snackbarHostState)

@@ -1,8 +1,8 @@
 package com.downloader.core.download
 
 import android.content.Context
-import android.net.Uri
 import android.provider.MediaStore
+import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -53,10 +53,10 @@ class AndroidFileStoreTest {
     }
 
     private fun readBack(uri: String): ByteArray =
-        context.contentResolver.openInputStream(Uri.parse(uri))!!.use { it.readBytes() }
+        context.contentResolver.openInputStream(uri.toUri())!!.use { it.readBytes() }
 
     private fun relativePath(uri: String): String? =
-        context.contentResolver.query(Uri.parse(uri), arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)
+        context.contentResolver.query(uri.toUri(), arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0) else null }
 
     @SdkSuppress(minSdkVersion = 29)
@@ -119,7 +119,7 @@ class AndroidFileStoreTest {
     @Test fun appStorageRenamesIntoTheCategoryFolder() = runTest {
         val result = save(7, "notes-$stamp.txt", "text/plain", DownloadCategory.DOCUMENT, Destination.AppStorage)
 
-        val file = File(Uri.parse(result.uri).path!!)
+        val file = File(result.uri.toUri().path!!)
         assertEquals(File(context.filesDir, "downloads/Documents"), file.parentFile)
         assertTrue(file.exists())
     }
@@ -130,7 +130,7 @@ class AndroidFileStoreTest {
         store.delete(result.uri)
         saved.remove(result.uri)
 
-        val stillThere = context.contentResolver.query(Uri.parse(result.uri), null, null, null, null)
+        val stillThere = context.contentResolver.query(result.uri.toUri(), null, null, null, null)
             ?.use { it.moveToFirst() } ?: false
         assertFalse(stillThere)
     }

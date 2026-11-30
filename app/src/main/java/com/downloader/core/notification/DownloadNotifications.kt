@@ -175,7 +175,7 @@ class DownloadNotifications @Inject constructor(
         val text = if (group.failedFiles > 0) {
             context.getString(R.string.notification_batch_done_with_failures, group.completedFiles, group.totalFiles, group.failedFiles)
         } else {
-            context.getString(R.string.notification_batch_done, group.completedFiles)
+            context.resources.getQuantityString(R.plurals.notification_batch_done, group.completedFiles, group.completedFiles)
         }
         val builder = NotificationCompat.Builder(context, CHANNEL_FINISHED)
             .setSmallIcon(R.drawable.ic_download)

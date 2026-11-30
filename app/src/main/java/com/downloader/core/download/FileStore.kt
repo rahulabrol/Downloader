@@ -15,6 +15,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.downloader.core.download.model.Destination
 import com.downloader.core.download.model.DownloadCategory
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -271,7 +272,7 @@ class AndroidFileStore @Inject constructor(
         mimeType: String?,
         treeUri: String,
     ): FileStore.SavedFile {
-        val tree = Uri.parse(treeUri)
+        val tree = treeUri.toUri()
         val document = try {
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
             // Document providers rename on clashes themselves.
@@ -297,7 +298,7 @@ class AndroidFileStore @Inject constructor(
 
     override suspend fun delete(uri: String) {
         withContext(Dispatchers.IO) {
-            val parsed = Uri.parse(uri)
+            val parsed = uri.toUri()
             try {
                 when (parsed.scheme) {
                     "file" -> parsed.path?.let { File(it).delete() }

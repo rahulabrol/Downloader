@@ -1,7 +1,7 @@
 package com.downloader.ui.common
 
-import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.core.net.toUri
 import com.downloader.core.download.model.Destination
 
 /** Human-readable names for save locations. */
@@ -9,7 +9,7 @@ object FolderLabels {
 
     /** "Documents/Work" for a SAF tree URI of primary:Documents/Work; "Internal storage" for the root. */
     fun folderName(treeUri: String): String {
-        val docId = runCatching { DocumentsContract.getTreeDocumentId(Uri.parse(treeUri)) }.getOrNull()
+        val docId = runCatching { DocumentsContract.getTreeDocumentId(treeUri.toUri()) }.getOrNull()
             ?: return "Chosen folder"
         return docId.substringAfter(':', "").ifBlank { "Internal storage" }
     }

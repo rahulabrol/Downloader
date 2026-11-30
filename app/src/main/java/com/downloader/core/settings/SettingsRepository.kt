@@ -2,7 +2,7 @@ package com.downloader.core.settings
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -46,7 +46,7 @@ class SettingsRepository @Inject constructor(
      */
     fun keepFolderAccess(treeUri: String) {
         context.contentResolver.takePersistableUriPermission(
-            Uri.parse(treeUri),
+            treeUri.toUri(),
             Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
         )
     }

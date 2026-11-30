@@ -30,6 +30,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +60,7 @@ import com.downloader.data.model.PicsumPhoto
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowseScreen(
+    snackbarHostState: SnackbarHostState,
     beforeDownload: () -> Unit,
     onQueued: (Int) -> Unit,
     viewModel: BrowseViewModel = hiltViewModel(),
@@ -69,6 +72,7 @@ fun BrowseScreen(
     LaunchedEffect(viewModel) { viewModel.queued.collect(onQueued) }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(if (selection.isEmpty()) "Browse" else "${selection.size} selected") },

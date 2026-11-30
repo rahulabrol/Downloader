@@ -2,7 +2,7 @@ package com.downloader.core.download
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.core.content.FileProvider
 import java.io.File
 
@@ -11,7 +11,7 @@ object FileIntents {
 
     /** Opens the file in whatever app handles its type. App-storage files go through our FileProvider. */
     fun view(context: Context, uriString: String, mimeType: String?): Intent {
-        val parsed = Uri.parse(uriString)
+        val parsed = uriString.toUri()
         val uri = if (parsed.scheme == "file") {
             FileProvider.getUriForFile(context, "${context.packageName}.files", File(parsed.path!!))
         } else {

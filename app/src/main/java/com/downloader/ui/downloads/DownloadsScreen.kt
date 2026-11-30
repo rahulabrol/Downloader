@@ -46,6 +46,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
@@ -158,16 +159,22 @@ fun DownloadsScreen(
             override fun onAdd() = onAdd()
         }
     }
-    DownloadsContent(state, actions)
+    DownloadsContent(state, actions, snackbarHost = { SnackbarHost(snackbarHostState) })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DownloadsContent(state: DownloadsUiState, actions: DownloadsActions) {
+fun DownloadsContent(
+    state: DownloadsUiState,
+    actions: DownloadsActions,
+    snackbarHost: @Composable () -> Unit = {},
+) {
     var confirmRemove by remember { mutableStateOf(false) }
     var batchToCancel by remember { mutableStateOf<BatchCard?>(null) }
 
     Scaffold(
+        // Hosted here rather than app-wide so the Add button moves up above a snackbar.
+        snackbarHost = snackbarHost,
         topBar = {
             if (state.selecting) {
                 TopAppBar(

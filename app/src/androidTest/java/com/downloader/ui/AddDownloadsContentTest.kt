@@ -2,6 +2,7 @@ package com.downloader.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -34,7 +35,7 @@ class AddDownloadsContentTest {
 
     private fun show(start: AddDownloadsState = AddDownloadsState()) {
         compose.setContent {
-            var state by mutableStateOf(start)
+            var state by remember { mutableStateOf(start) }
             DownloaderTheme(dynamicColor = false) {
                 AddDownloadsContent(
                     state = state,

@@ -35,8 +35,10 @@ android {
 
     buildTypes {
         release {
+            // R8 shrinking and optimisation. No app-specific keep rules are needed: Retrofit,
+            // kotlinx.serialization, Room, WorkManager and Hilt ship their own.
             optimization {
-                enable = false
+                enable = true
             }
         }
     }
@@ -63,7 +65,12 @@ android {
     }
 
     lint {
-        abortOnError = false
+        // Any new lint warning fails the build, so they cannot quietly pile up.
+        abortOnError = true
+        warningsAsErrors = true
+        checkTestSources = true
+        // "A newer version is available" is not a defect in the code; versions are bumped on purpose.
+        disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
     }
 }
 
@@ -106,6 +113,8 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.work.testing)
+    androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     // Provides the empty activity createComposeRule() launches into.
