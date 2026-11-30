@@ -1,0 +1,561 @@
+<title>Downloader Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column of engineering figures, widening for diagrams and the phone mockups row */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --box: #f1f4f7;
+  --fg: #15202b;
+  --muted: #5a6877;
+  --line: #d3dae2;
+  --accent: #0b6e99;
+  --accent-soft: #e2f1f8;
+  --ok: #2e8549;
+  --warn: #a8701a;
+  --err: #c0392f;
+  --frame: #1c252e;
+  --cat-img: #2f7fd1;
+  --cat-vid: #b34fc4;
+  --cat-doc: #d0532f;
+  --cat-aud: #1f9a85;
+  --cat-zip: #8a6d2f;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1318; --surface: #161e26; --box: #1d2731; --fg: #e2e8ee; --muted: #93a2b1; --line: #2c3946;
+    --accent: #52b6e0; --accent-soft: #14303e; --ok: #5cc27d; --warn: #e0a94e; --err: #ef6f66; --frame: #000000;
+    --cat-img: #6aaef0; --cat-vid: #d58ae2; --cat-doc: #f08a68; --cat-aud: #4fc9b2; --cat-zip: #c9a865;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1318; --surface: #161e26; --box: #1d2731; --fg: #e2e8ee; --muted: #93a2b1; --line: #2c3946;
+  --accent: #52b6e0; --accent-soft: #14303e; --ok: #5cc27d; --warn: #e0a94e; --err: #ef6f66; --frame: #000000;
+  --cat-img: #6aaef0; --cat-vid: #d58ae2; --cat-doc: #f08a68; --cat-aud: #4fc9b2; --cat-zip: #c9a865;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 400 15px/1.6 var(--f-body); }
+.wrap { max-width: 1040px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 72px; display: grid; gap: 56px; }
+header { display: grid; gap: 14px; max-width: 70ch; }
+.eyebrow { font: 500 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 700 clamp(30px, 5vw, 44px)/1.1 var(--f-display); margin: 0; text-wrap: balance; }
+h2 { font: 600 24px/1.2 var(--f-display); margin: 0; text-wrap: balance; }
+h3 { font: 600 15px/1.3 var(--f-body); margin: 0; }
+p { margin: 0; max-width: 68ch; }
+.lede { font-size: 17px; color: var(--muted); }
+code { font: 500 .88em var(--f-mono); background: var(--box); padding: 1px 5px; border-radius: 4px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.meta span { font: 500 12px var(--f-mono); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--muted); }
+
+section { display: grid; gap: 18px; }
+.sec-head { display: grid; gap: 6px; }
+.sec-head .eyebrow { color: var(--muted); }
+
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 14px; }
+.scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; height: auto; min-width: 720px; color: var(--fg); }
+figcaption { font-size: 14px; color: var(--muted); max-width: 80ch; }
+figcaption b { color: var(--fg); font-weight: 600; }
+
+/* SVG vocabulary */
+svg .box { fill: var(--box); stroke: var(--line); stroke-width: 1.5; }
+svg .box.hl { fill: var(--accent-soft); stroke: var(--accent); }
+svg .box.ok { stroke: var(--ok); }
+svg .box.err { stroke: var(--err); }
+svg .box.mute { stroke-dasharray: 5 4; }
+svg .t { font: 600 13px var(--f-body); fill: currentColor; }
+svg .s { font: 400 11px var(--f-mono); fill: var(--muted); }
+svg .h { font: 500 11px var(--f-mono); fill: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+svg .ln { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+svg .ln.ac { stroke: var(--accent); stroke-dasharray: 6 4; }
+svg .life { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+svg .lb { font: 500 11px var(--f-mono); fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+svg .lb.ac { fill: var(--accent); }
+svg .loop { fill: none; stroke: var(--line); stroke-width: 1.5; }
+svg .bar-bg { fill: var(--line); }
+svg .bar { fill: var(--accent); }
+
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.note { border-top: 2px solid var(--line); padding-top: 10px; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.note h3 { color: var(--fg); }
+
+/* ---------- Phone mockups ---------- */
+.phones { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.mock { display: grid; gap: 10px; justify-items: start; }
+.mock > p { font-size: 13px; color: var(--muted); max-width: 300px; }
+.phone { width: 300px; max-width: 100%; height: 610px; border: 9px solid var(--frame); border-radius: 38px; background: var(--bg); overflow: hidden; position: relative; display: flex; flex-direction: column; font-size: 13px; }
+.status { display: flex; justify-content: space-between; padding: 8px 18px 4px; font: 500 11px var(--f-mono); color: var(--muted); }
+.appbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px 10px; }
+.appbar h4 { margin: 0; font: 600 20px var(--f-display); }
+.ico { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.chips { display: flex; gap: 6px; padding: 0 16px 10px; overflow: hidden; }
+.chip { border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; font-size: 12px; white-space: nowrap; color: var(--muted); }
+.chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); font-weight: 600; }
+.list { display: grid; gap: 8px; padding: 0 12px; }
+.batch { background: var(--accent-soft); border-radius: 14px; padding: 12px; display: grid; gap: 7px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.grow { flex: 1; min-width: 0; }
+.ttl { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { font: 400 11px var(--f-mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub.err { color: var(--err); }
+.prog { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.prog i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.prog.paused i { background: var(--warn); }
+.item { background: var(--surface); border-radius: 14px; padding: 10px 12px; display: grid; gap: 6px; }
+.ft { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font: 600 9px var(--f-mono); color: #fff; letter-spacing: .03em; flex: none; }
+.ft.img { background: var(--cat-img); } .ft.vid { background: var(--cat-vid); } .ft.doc { background: var(--cat-doc); }
+.ft.aud { background: var(--cat-aud); } .ft.zip { background: var(--cat-zip); }
+:root[data-theme="dark"] .ft, :root:not([data-theme="light"]) .ft { color: #fff; }
+.act { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); color: var(--fg); flex: none; }
+.act.ok { color: var(--ok); border-color: var(--ok); }
+.fab { position: absolute; right: 16px; bottom: 18px; background: var(--accent); color: var(--surface); border-radius: 16px; padding: 12px 16px; font-weight: 600; display: flex; gap: 6px; align-items: center; box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
+
+.scrim { position: absolute; inset: 0; background: rgb(10 15 20 / .45); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 22px 22px 0 0; padding: 10px 16px 18px; display: grid; gap: 12px; }
+.grab { width: 36px; height: 4px; border-radius: 4px; background: var(--line); justify-self: center; }
+.sheet h4 { margin: 0; font: 600 18px var(--f-display); }
+.field { display: grid; gap: 4px; }
+.field label { font: 500 11px var(--f-mono); color: var(--muted); }
+.ta { border: 1.5px solid var(--accent); border-radius: 10px; padding: 8px 10px; font: 400 11px/1.7 var(--f-mono); color: var(--fg); word-break: break-all; }
+.found { font: 500 11px var(--f-mono); color: var(--ok); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg span { text-align: center; padding: 6px 2px; font-size: 11.5px; border-left: 1px solid var(--line); color: var(--muted); }
+.seg span:first-child { border-left: 0; }
+.seg span.on { background: var(--accent-soft); color: var(--fg); font-weight: 600; }
+.tog { display: flex; justify-content: space-between; align-items: center; }
+.sw { width: 36px; height: 20px; border-radius: 20px; background: var(--line); position: relative; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); }
+.sw.on { background: var(--accent); }
+.sw.on::after { left: 19px; }
+.btns { display: flex; gap: 8px; justify-content: flex-end; }
+.btn { border-radius: 999px; padding: 9px 16px; font-weight: 600; border: 1px solid var(--line); }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 12px; }
+.tile { aspect-ratio: 1; border-radius: 12px; position: relative; overflow: hidden; max-width: 100%; }
+.tile .tag { position: absolute; left: 6px; bottom: 6px; font: 500 10px var(--f-mono); color: #fff; background: rgb(0 0 0 / .45); padding: 1px 6px; border-radius: 6px; }
+.tile .chk { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; background: rgb(0 0 0 / .2); display: grid; place-items: center; color: #fff; }
+.tile.sel { outline: 3px solid var(--accent); outline-offset: -3px; }
+.tile.sel .chk { background: var(--accent); border-color: var(--accent); }
+.tile .done { position: absolute; top: 6px; left: 6px; font: 500 10px var(--f-mono); color: #fff; background: rgb(20 110 60 / .85); padding: 1px 6px; border-radius: 6px; }
+.selbar { position: absolute; left: 10px; right: 10px; bottom: 14px; background: var(--fg); color: var(--bg); border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+.selbar .btn { background: var(--accent); border: 0; color: #fff; padding: 7px 14px; }
+
+.shade { background: var(--frame); padding: 14px 10px; display: grid; gap: 8px; flex: 1; }
+.notif { background: var(--surface); border-radius: 18px; padding: 12px 14px; display: grid; gap: 7px; }
+.napp { font: 500 11px var(--f-mono); color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.nact { display: flex; gap: 16px; font-weight: 600; color: var(--accent); font-size: 12.5px; }
+
+.phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; counter-reset: ph; }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 4px; align-content: start; }
+.phase b { font: 500 11px var(--f-mono); color: var(--accent); }
+.phase h3 { font-size: 14px; }
+.phase p { font-size: 12.5px; color: var(--muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim i { animation: grow 2.4s ease-out both; transform-origin: left; }
+  @keyframes grow { from { transform: scaleX(.85); } to { transform: scaleX(1); } }
+}
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">com.downloader · feature/modern-downloader</span>
+  <h1>Downloader Blueprint</h1>
+  <p class="lede">How the rebuilt app downloads any file, one at a time or in batches. Workers do the downloading and write to Room. The screens only read from Room. Below: the moving parts, the life of one download, how batches share a few download slots, and the screens.</p>
+  <div class="meta"><span>Kotlin 2</span><span>Coroutines + Flow</span><span>WorkManager</span><span>Room</span><span>OkHttp</span><span>Hilt</span><span>Compose · M3</span></div>
+</header>
+
+<!-- 1. Architecture -->
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">1 · System</span>
+    <h2>Who talks to whom</h2>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 570" role="img" aria-label="Architecture: entry points call DownloadManager, which writes queued rows to Room and asks the scheduler to start work. WorkManager runs DownloadWorker, which streams through HttpDownloader, saves through FileStore, posts notifications, and writes progress to Room. The Downloads screen observes Room as a Flow.">
+      <defs>
+        <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker>
+        <marker id="m1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
+      </defs>
+
+      <!-- Row 1: entry points -->
+      <rect class="box" x="20" y="20" width="212" height="56" rx="10"/>
+      <text class="t" x="126" y="44" text-anchor="middle">Add URL sheet</text>
+      <text class="s" x="126" y="62" text-anchor="middle">paste one or many</text>
+      <rect class="box" x="256" y="20" width="212" height="56" rx="10"/>
+      <text class="t" x="362" y="44" text-anchor="middle">Share / open link</text>
+      <text class="s" x="362" y="62" text-anchor="middle">ACTION_SEND · VIEW</text>
+      <rect class="box" x="492" y="20" width="212" height="56" rx="10"/>
+      <text class="t" x="598" y="44" text-anchor="middle">Browse screen</text>
+      <text class="s" x="598" y="62" text-anchor="middle">multi-select → batch</text>
+      <rect class="box" x="728" y="20" width="212" height="56" rx="10"/>
+      <text class="t" x="834" y="44" text-anchor="middle">Notification actions</text>
+      <text class="s" x="834" y="62" text-anchor="middle">pause · cancel</text>
+
+      <path class="ln" d="M126,76 L390,130" marker-end="url(#m1)"/>
+      <path class="ln" d="M362,76 L440,130" marker-end="url(#m1)"/>
+      <path class="ln" d="M598,76 L520,130" marker-end="url(#m1)"/>
+      <path class="ln" d="M834,76 L580,130" marker-end="url(#m1)"/>
+      <text class="lb" x="480" y="110" text-anchor="middle">enqueue / control</text>
+
+      <!-- Row 2 -->
+      <rect class="box" x="20" y="130" width="250" height="60" rx="10"/>
+      <text class="t" x="145" y="156" text-anchor="middle">Downloads screen</text>
+      <text class="s" x="145" y="174" text-anchor="middle">ViewModel · StateFlow</text>
+      <rect class="box hl" x="330" y="130" width="300" height="60" rx="10"/>
+      <text class="t" x="480" y="156" text-anchor="middle">DownloadManager</text>
+      <text class="s" x="480" y="174" text-anchor="middle">enqueue · enqueueAll · pause · cancel</text>
+      <path class="ln" d="M270,160 H330" marker-end="url(#m1)"/>
+      <text class="lb" x="300" y="152" text-anchor="middle">actions</text>
+
+      <!-- Row 3 -->
+      <rect class="box" x="20" y="250" width="250" height="60" rx="10"/>
+      <text class="t" x="145" y="276" text-anchor="middle">Room database</text>
+      <text class="s" x="145" y="294" text-anchor="middle">single source of truth</text>
+      <rect class="box" x="330" y="250" width="300" height="60" rx="10"/>
+      <text class="t" x="480" y="276" text-anchor="middle">DownloadScheduler</text>
+      <text class="s" x="480" y="294" text-anchor="middle">queue · max N at once</text>
+      <rect class="box" x="690" y="250" width="250" height="60" rx="10"/>
+      <text class="t" x="815" y="276" text-anchor="middle">Settings (DataStore)</text>
+      <text class="s" x="815" y="294" text-anchor="middle">concurrency · Wi-Fi only</text>
+
+      <path class="ln ac" d="M145,250 V190" marker-end="url(#m1a)"/>
+      <text class="lb ac" x="145" y="224" text-anchor="middle">Flow&lt;List&lt;Download&gt;&gt;</text>
+      <path class="ln" d="M360,190 L250,250" marker-end="url(#m1)"/>
+      <text class="lb" x="320" y="232" text-anchor="start">insert QUEUED</text>
+      <path class="ln" d="M480,190 V250" marker-end="url(#m1)"/>
+      <text class="lb" x="488" y="224" text-anchor="start">dispatch()</text>
+      <path class="ln" d="M690,280 H630" marker-end="url(#m1)"/>
+      <text class="lb" x="660" y="272" text-anchor="middle">limits</text>
+      <path class="ln" d="M330,280 H270" marker-end="url(#m1)"/>
+      <text class="lb" x="300" y="272" text-anchor="middle">reads</text>
+
+      <!-- Row 4 -->
+      <rect class="box hl" x="330" y="370" width="300" height="64" rx="10"/>
+      <text class="t" x="480" y="397" text-anchor="middle">DownloadWorker</text>
+      <text class="s" x="480" y="415" text-anchor="middle">CoroutineWorker · foreground · retry</text>
+      <rect class="box" x="690" y="370" width="250" height="64" rx="10"/>
+      <text class="t" x="815" y="397" text-anchor="middle">HttpDownloader</text>
+      <text class="s" x="815" y="415" text-anchor="middle">OkHttp · Range resume · .part</text>
+
+      <path class="ln" d="M450,310 V370" marker-end="url(#m1)"/>
+      <text class="lb" x="442" y="344" text-anchor="end">WorkManager: unique work</text>
+      <path class="ln" d="M510,370 V310" marker-end="url(#m1)"/>
+      <text class="lb" x="518" y="344" text-anchor="start">done → start next</text>
+      <path class="ln" d="M630,402 H690" marker-end="url(#m1)"/>
+      <text class="lb" x="660" y="394" text-anchor="middle">stream</text>
+
+      <path class="ln ac" d="M330,386 H200 V310" marker-end="url(#m1a)"/>
+      <text class="lb ac" x="268" y="378" text-anchor="middle">progress · status</text>
+      <path class="ln" d="M330,418 H145 V490" marker-end="url(#m1)"/>
+      <text class="lb" x="240" y="410" text-anchor="middle">notify</text>
+
+      <!-- Row 5 -->
+      <rect class="box" x="20" y="490" width="250" height="60" rx="10"/>
+      <text class="t" x="145" y="516" text-anchor="middle">Notifications</text>
+      <text class="s" x="145" y="534" text-anchor="middle">progress · pause · cancel</text>
+      <rect class="box" x="330" y="490" width="300" height="60" rx="10"/>
+      <text class="t" x="480" y="516" text-anchor="middle">FileStore</text>
+      <text class="s" x="480" y="534" text-anchor="middle">MediaStore · SAF folder · app storage</text>
+      <rect class="box" x="690" y="490" width="250" height="60" rx="10"/>
+      <text class="t" x="815" y="516" text-anchor="middle">Remote server</text>
+      <text class="s" x="815" y="534" text-anchor="middle">any URL: photo, video, doc…</text>
+
+      <path class="ln" d="M480,434 V490" marker-end="url(#m1)"/>
+      <text class="lb" x="488" y="466" text-anchor="start">save file</text>
+      <path class="ln" d="M790,434 V490" marker-end="url(#m1)"/>
+      <text class="lb" x="782" y="466" text-anchor="end">GET Range</text>
+      <path class="ln" d="M840,490 V434" marker-end="url(#m1)"/>
+      <text class="lb" x="848" y="466" text-anchor="start">206 bytes</text>
+    </svg>
+    </div>
+    <figcaption><b>The blue dashed arrows are the only way data reaches the screen.</b> The worker writes progress and status to Room, and the screen collects a Flow from Room. No callbacks or Handlers pass between the downloader and the UI, so state survives rotation, scrolling and the app being killed. Every entry point, notification buttons included, goes through <code>DownloadManager</code>.</figcaption>
+  </figure>
+</section>
+
+<!-- 2. Sequence -->
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">2 · One download</span>
+    <h2>From tap to file on disk</h2>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 520" role="img" aria-label="Sequence of one download: UI enqueues, manager inserts a queued row and schedules work, worker marks running, sends HEAD then ranged GETs in a loop while writing throttled progress, moves the part file to MediaStore, marks completed, and Room's Flow updates the UI.">
+      <defs>
+        <marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker>
+        <marker id="m2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
+      </defs>
+      <!-- lane headers -->
+      <rect class="box" x="12" y="14" width="136" height="36" rx="8"/><text class="t" x="80" y="37" text-anchor="middle">UI</text>
+      <rect class="box hl" x="172" y="14" width="136" height="36" rx="8"/><text class="t" x="240" y="37" text-anchor="middle">DownloadManager</text>
+      <rect class="box" x="332" y="14" width="136" height="36" rx="8"/><text class="t" x="400" y="37" text-anchor="middle">Room</text>
+      <rect class="box hl" x="492" y="14" width="136" height="36" rx="8"/><text class="t" x="560" y="37" text-anchor="middle">DownloadWorker</text>
+      <rect class="box" x="652" y="14" width="136" height="36" rx="8"/><text class="t" x="720" y="37" text-anchor="middle">Remote server</text>
+      <rect class="box" x="812" y="14" width="136" height="36" rx="8"/><text class="t" x="880" y="37" text-anchor="middle">FileStore</text>
+      <line class="life" x1="80" y1="50" x2="80" y2="505"/>
+      <line class="life" x1="240" y1="50" x2="240" y2="505"/>
+      <line class="life" x1="400" y1="50" x2="400" y2="505"/>
+      <line class="life" x1="560" y1="50" x2="560" y2="505"/>
+      <line class="life" x1="720" y1="50" x2="720" y2="505"/>
+      <line class="life" x1="880" y1="50" x2="880" y2="505"/>
+
+      <path class="ln" d="M80,90 H240" marker-end="url(#m2)"/><text class="lb" x="160" y="83" text-anchor="middle">enqueue(url)</text>
+      <path class="ln" d="M240,130 H400" marker-end="url(#m2)"/><text class="lb" x="320" y="123" text-anchor="middle">insert QUEUED</text>
+      <path class="ln" d="M240,170 H560" marker-end="url(#m2)"/><text class="lb" x="480" y="163" text-anchor="middle">schedule unique work</text>
+      <path class="ln" d="M560,210 H400" marker-end="url(#m2)"/><text class="lb" x="480" y="203" text-anchor="middle">RUNNING</text>
+      <path class="ln" d="M560,250 H720" marker-end="url(#m2)"/><text class="lb" x="640" y="243" text-anchor="middle">HEAD: size, ETag, type</text>
+
+      <rect class="loop" x="370" y="266" width="380" height="122" rx="8"/>
+      <text class="h" x="380" y="284">loop until done</text>
+      <path class="ln" d="M560,300 H720" marker-end="url(#m2)"/><text class="lb" x="640" y="293" text-anchor="middle">GET Range: bytes=n-</text>
+      <path class="ln" d="M720,336 H560" marker-end="url(#m2)"/><text class="lb" x="640" y="329" text-anchor="middle">206 + byte stream</text>
+      <path class="ln ac" d="M560,372 H400" marker-end="url(#m2a)"/><text class="lb ac" x="480" y="365" text-anchor="middle">progress (≤4/s)</text>
+
+      <path class="ln" d="M560,420 H880" marker-end="url(#m2)"/><text class="lb" x="720" y="413" text-anchor="middle">move .part → MediaStore</text>
+      <path class="ln" d="M560,455 H400" marker-end="url(#m2)"/><text class="lb" x="480" y="448" text-anchor="middle">COMPLETED + uri</text>
+      <path class="ln ac" d="M400,490 H80" marker-end="url(#m2a)"/><text class="lb ac" x="240" y="483" text-anchor="middle">Flow emits → row shows Open</text>
+    </svg>
+    </div>
+    <figcaption><b>Pausing or killing the app mid-loop loses nothing.</b> The bytes so far stay in <code>cacheDir/downloads/&lt;id&gt;.part</code>. On resume the worker asks for <code>Range: bytes=n-</code> with <code>If-Range: &lt;ETag&gt;</code>. If the server answers 206, the download continues from byte <i>n</i>. If it answers 200, the file has changed, so the download starts over from zero.</figcaption>
+  </figure>
+  <div class="notes">
+    <div class="note"><h3>Naming the file</h3><p>The name comes from <code>Content-Disposition</code>, then the URL path, then an extension guessed from the MIME type. The name is cleaned of <code>/</code> and <code>..</code>, and duplicates become <code>file (1).pdf</code>.</p></div>
+    <div class="note"><h3>Sorting by type</h3><p>The type comes from the <code>Content-Type</code> header, not the URL extension, so links like picsum's <code>/id/237/600/400</code> still land in Pictures.</p></div>
+    <div class="note"><h3>Errors</h3><p>Timeouts, 5xx, 408 and 429 are retried with exponential backoff. 404, 403, 410, a full disk or a checksum mismatch stop as Failed.</p></div>
+  </div>
+</section>
+
+<!-- 3. States -->
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">3 · Status</span>
+    <h2>The states a download moves through</h2>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 900 320" role="img" aria-label="State machine: Queued goes to Running when a slot frees. Running goes to Completed, Failed on a fatal error, Paused on pause, or back to Queued on a retryable error. Paused resumes to Queued. Failed retries to Queued. Queued can be cancelled.">
+      <defs>
+        <marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker>
+      </defs>
+      <rect class="box" x="30" y="130" width="150" height="48" rx="24"/><text class="t" x="105" y="159" text-anchor="middle">QUEUED</text>
+      <rect class="box hl" x="330" y="130" width="150" height="48" rx="24"/><text class="t" x="405" y="159" text-anchor="middle">RUNNING</text>
+      <rect class="box ok" x="680" y="40" width="150" height="48" rx="24"/><text class="t" x="755" y="69" text-anchor="middle">COMPLETED</text>
+      <rect class="box err" x="680" y="220" width="150" height="48" rx="24"/><text class="t" x="755" y="249" text-anchor="middle">FAILED</text>
+      <rect class="box" x="330" y="250" width="150" height="48" rx="24"/><text class="t" x="405" y="279" text-anchor="middle">PAUSED</text>
+      <rect class="box mute" x="30" y="250" width="150" height="48" rx="24"/><text class="t" x="105" y="279" text-anchor="middle">CANCELLED</text>
+
+      <path class="ln" d="M180,154 H330" marker-end="url(#m3)"/><text class="lb" x="255" y="147" text-anchor="middle">slot free</text>
+      <path class="ln" d="M350,132 C320,82 200,82 165,132" marker-end="url(#m3)"/><text class="lb" x="258" y="86" text-anchor="middle">retryable error · backoff</text>
+      <path class="ln" d="M480,142 L680,70" marker-end="url(#m3)"/><text class="lb" x="570" y="98" text-anchor="end">all bytes saved</text>
+      <path class="ln" d="M480,166 L680,238" marker-end="url(#m3)"/><text class="lb" x="590" y="226" text-anchor="end">fatal error</text>
+      <path class="ln" d="M830,244 H872 V22 H105 V130" marker-end="url(#m3)"/><text class="lb" x="480" y="18" text-anchor="middle">retry()</text>
+      <path class="ln" d="M405,178 V250" marker-end="url(#m3)"/><text class="lb" x="413" y="220" text-anchor="start">pause()</text>
+      <path class="ln" d="M330,262 L180,172" marker-end="url(#m3)"/><text class="lb" x="232" y="238" text-anchor="middle">resume()</text>
+      <path class="ln" d="M105,178 V250" marker-end="url(#m3)"/><text class="lb" x="113" y="220" text-anchor="start">cancel()</text>
+    </svg>
+    </div>
+    <figcaption><b>Resume goes back to Queued, not straight to Running,</b> so a resumed download still waits for a free slot. <code>cancel()</code> works from Queued, Running and Paused (only one arrow is drawn). It stops the work and deletes the <code>.part</code> file. Pause keeps the <code>.part</code> file.</figcaption>
+  </figure>
+</section>
+
+<!-- 4. Batch -->
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">4 · Multiple downloads</span>
+    <h2>A batch shares three slots</h2>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 300" role="img" aria-label="Batch concurrency: four files wait in the Room queue, three run at once in slots, finished files move to completed, and each freed slot pulls the next queued file.">
+      <defs>
+        <marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker>
+        <marker id="m4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
+      </defs>
+      <text class="h" x="20" y="28">Room queue · by priority</text>
+      <text class="h" x="360" y="28">Running · max 3</text>
+      <text class="h" x="720" y="28">Completed</text>
+
+      <rect class="box" x="20" y="44" width="280" height="40" rx="8"/><text class="t" x="34" y="69">podcast-ep42.mp3</text><text class="s" x="286" y="69" text-anchor="end">audio</text>
+      <rect class="box" x="20" y="92" width="280" height="40" rx="8"/><text class="t" x="34" y="117">backup-2026.zip</text><text class="s" x="286" y="117" text-anchor="end">archive</text>
+      <rect class="box" x="20" y="140" width="280" height="40" rx="8"/><text class="t" x="34" y="165">kickoff-slides.pptx</text><text class="s" x="286" y="165" text-anchor="end">document</text>
+      <rect class="box" x="20" y="188" width="280" height="40" rx="8"/><text class="t" x="34" y="213">beach-02.jpg</text><text class="s" x="286" y="213" text-anchor="end">image</text>
+
+      <rect class="box hl" x="360" y="44" width="300" height="52" rx="8"/><text class="t" x="374" y="66">beach-01.jpg</text><text class="s" x="646" y="66" text-anchor="end">91%</text>
+      <rect class="bar-bg" x="374" y="78" width="272" height="5" rx="2.5"/><rect class="bar" x="374" y="78" width="248" height="5" rx="2.5"/>
+      <rect class="box hl" x="360" y="108" width="300" height="52" rx="8"/><text class="t" x="374" y="130">trailer.mp4</text><text class="s" x="646" y="130" text-anchor="end">62%</text>
+      <rect class="bar-bg" x="374" y="142" width="272" height="5" rx="2.5"/><rect class="bar" x="374" y="142" width="169" height="5" rx="2.5"/>
+      <rect class="box hl" x="360" y="172" width="300" height="52" rx="8"/><text class="t" x="374" y="194">quarterly-report.pdf</text><text class="s" x="646" y="194" text-anchor="end">18%</text>
+      <rect class="bar-bg" x="374" y="206" width="272" height="5" rx="2.5"/><rect class="bar" x="374" y="206" width="49" height="5" rx="2.5"/>
+
+      <rect class="box ok" x="720" y="44" width="220" height="40" rx="8"/><text class="t" x="734" y="69">cover.png</text>
+      <rect class="box ok" x="720" y="92" width="220" height="40" rx="8"/><text class="t" x="734" y="117">notes.txt</text>
+
+      <path class="ln" d="M300,64 H360" marker-end="url(#m4)"/>
+      <path class="ln" d="M660,70 H720" marker-end="url(#m4)"/><text class="lb" x="690" y="62" text-anchor="middle">done</text>
+      <path class="ln ac" d="M510,224 V266 H160 V228" marker-end="url(#m4a)"/>
+      <text class="lb ac" x="335" y="260" text-anchor="middle">slot frees → scheduler starts next QUEUED</text>
+    </svg>
+    </div>
+    <figcaption><b>We limit concurrency ourselves.</b> WorkManager has no per-batch limit, so <code>DownloadScheduler</code> enqueues work only for the top N queued rows. Each worker calls the scheduler when it finishes. A batch is a <code>groupId</code> shared by its rows. Its progress is one Room query, <code>SUM(downloaded) / SUM(total)</code>, which drives the batch card and the notification summary.</figcaption>
+  </figure>
+</section>
+
+<!-- 5. UI -->
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">5 · Screens</span>
+    <h2>Screen design (Compose, Material 3)</h2>
+    <p>Mockups with sample files. Each file type has a colour, and each state has its own button: pause, resume, retry or open.</p>
+  </div>
+
+  <div class="phones">
+
+    <!-- Downloads -->
+    <div class="mock">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
+        <div class="appbar"><h4>Downloads</h4>
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>
+        <div class="chips"><span class="chip">All 9</span><span class="chip on">Active 3</span><span class="chip">Done 4</span><span class="chip">Failed 1</span><span class="chip">Images</span></div>
+        <div class="list">
+          <div class="batch">
+            <div class="row"><div class="grow"><div class="ttl">Trip photos · 7 files</div><div class="sub">4 of 7 · 12.4 MB/s · 58%</div></div>
+              <span class="act"><svg class="ico" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></span></div>
+            <div class="prog anim"><i style="width:58%"></i></div>
+          </div>
+          <div class="item">
+            <div class="row"><span class="ft vid">MP4</span><div class="grow"><div class="ttl">trailer.mp4</div><div class="sub">312 / 504 MB · 8.1 MB/s · 24 s</div></div>
+              <span class="act"><svg class="ico" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></span></div>
+            <div class="prog anim"><i style="width:62%"></i></div>
+          </div>
+          <div class="item">
+            <div class="row"><span class="ft doc">PDF</span><div class="grow"><div class="ttl">quarterly-report.pdf</div><div class="sub">Paused · 1.2 / 6.8 MB</div></div>
+              <span class="act"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span></div>
+            <div class="prog paused"><i style="width:18%"></i></div>
+          </div>
+          <div class="item">
+            <div class="row"><span class="ft aud">MP3</span><div class="grow"><div class="ttl">podcast-ep42.mp3</div><div class="sub">Queued · waiting for a slot</div></div>
+              <span class="act"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+          </div>
+          <div class="item">
+            <div class="row"><span class="ft zip">ZIP</span><div class="grow"><div class="ttl">dataset.zip</div><div class="sub err">Failed: server returned 404</div></div>
+              <span class="act"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></span></div>
+          </div>
+          <div class="item">
+            <div class="row"><span class="ft img">JPG</span><div class="grow"><div class="ttl">sunset.jpg</div><div class="sub">4.2 MB · Pictures/Downloader</div></div>
+              <span class="act ok"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span></div>
+          </div>
+        </div>
+        <div class="fab"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</div>
+      </div>
+      <p><b>Downloads.</b> Filter by state or file type. A batch shows as one card on top. Swipe a row to cancel, or long-press to select several.</p>
+    </div>
+
+    <!-- Add sheet -->
+    <div class="mock">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
+        <div class="appbar"><h4>Downloads</h4></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <h4>Add downloads</h4>
+          <div class="field"><label for="urls">LINKS · ONE PER LINE</label>
+            <div class="ta" id="urls">https://picsum.photos/id/1015/3000/2000<br>https://example.org/files/handbook.pdf<br>https://cdn.example.org/clips/trailer.mp4</div>
+            <span class="found">3 links found · will download as one batch</span></div>
+          <div class="field"><label>SAVE TO</label>
+            <div class="seg"><span class="on">By file type</span><span>Downloads</span><span>Pick folder</span></div></div>
+          <div class="tog"><span>Only on Wi-Fi</span><span class="sw on"></span></div>
+          <div class="tog"><span>Notify when done</span><span class="sw on"></span></div>
+          <div class="btns"><span class="btn">Cancel</span><span class="btn pri">Download 3 files</span></div>
+        </div>
+      </div>
+      <p><b>Add downloads.</b> Opens from the Add button, or with links already filled in when another app shares to Downloader. More than one link makes a batch.</p>
+    </div>
+
+    <!-- Browse -->
+    <div class="mock">
+      <div class="phone">
+        <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
+        <div class="appbar"><h4>Browse</h4><span class="sub">4 selected</span></div>
+        <div class="grid2">
+          <div class="tile sel" style="background:linear-gradient(160deg,#3d6f8f,#a7c7d6 55%,#e9d9b4)"><span class="chk"><svg class="ico" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M5 12l5 5 9-10"/></svg></span><span class="tag">1015 · 2.4 MB</span></div>
+          <div class="tile" style="background:linear-gradient(200deg,#2d4a2b,#6f8f4a 60%,#c8c27a)"><span class="done">Saved</span><span class="chk"></span><span class="tag">1018 · 3.1 MB</span></div>
+          <div class="tile sel" style="background:linear-gradient(180deg,#f3a65b,#c4566a 60%,#3b2a4d)"><span class="chk"><svg class="ico" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M5 12l5 5 9-10"/></svg></span><span class="tag">1024 · 1.9 MB</span></div>
+          <div class="tile sel" style="background:linear-gradient(140deg,#5a5f66,#9aa3ab 50%,#d8dde1)"><span class="chk"><svg class="ico" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M5 12l5 5 9-10"/></svg></span><span class="tag">1031 · 2.7 MB</span></div>
+          <div class="tile" style="background:linear-gradient(170deg,#173d5c,#2f7aa1 55%,#9fd3e0)"><span class="chk"></span><span class="tag">1036 · 2.2 MB</span></div>
+          <div class="tile sel" style="background:linear-gradient(190deg,#7a4b2a,#c08a52 55%,#efd6a6)"><span class="chk"><svg class="ico" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M5 12l5 5 9-10"/></svg></span><span class="tag">1039 · 2.6 MB</span></div>
+        </div>
+        <div class="selbar"><div class="grow"><div class="ttl">4 photos</div><div class="sub" style="color:inherit;opacity:.7">about 9.6 MB</div></div><span class="btn">Download</span></div>
+      </div>
+      <p><b>Browse.</b> The current picsum list, now a paged grid with multi-select. The “Saved” badge comes from Room, replacing <code>Utils.isFileExistsInLocal</code>.</p>
+    </div>
+
+    <!-- Notifications -->
+    <div class="mock">
+      <div class="phone">
+        <div class="status" style="background:var(--frame);color:#c9d2da"><span>9:41</span><span>Mon, 30 Nov</span></div>
+        <div class="shade">
+          <div class="notif">
+            <div class="napp"><svg class="ico" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Downloader · now</div>
+            <div class="ttl">Downloading 3 files</div>
+            <div class="sub">Trip photos · 4 of 7 · 58%</div>
+            <div class="prog"><i style="width:58%"></i></div>
+            <div class="nact"><span>Pause all</span><span>Cancel</span></div>
+          </div>
+          <div class="notif">
+            <div class="napp">Downloader · now</div>
+            <div class="ttl">trailer.mp4</div>
+            <div class="sub">62% · 8.1 MB/s · 24 s left</div>
+            <div class="prog"><i style="width:62%"></i></div>
+            <div class="nact"><span>Pause</span><span>Cancel</span></div>
+          </div>
+          <div class="notif">
+            <div class="napp">Downloader · 2 min ago</div>
+            <div class="ttl">sunset.jpg downloaded</div>
+            <div class="sub">Tap to open · Pictures/Downloader</div>
+          </div>
+          <div class="notif">
+            <div class="napp">Downloader · 5 min ago</div>
+            <div class="ttl">dataset.zip failed</div>
+            <div class="sub err">Server returned 404</div>
+            <div class="nact"><span>Retry</span></div>
+          </div>
+        </div>
+      </div>
+      <p><b>Notifications.</b> The foreground worker posts one notification per download plus a batch summary. The buttons call <code>DownloadManager</code> through a receiver.</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- 6. Phases -->
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">6 · Order of work</span>
+    <h2>Build phases</h2>
+    <p>Full checklist in <code>docs/MODERN_DOWNLOADER_PLAN.md</code>.</p>
+  </div>
+  <div class="phases">
+    <div class="phase"><b>Phase 0</b><h3>Make it build</h3><p>Version catalog, Kotlin DSL, current AGP and Kotlin, KSP, stable Hilt, no synthetics.</p></div>
+    <div class="phase"><b>Phase 1</b><h3>Engine</h3><p>Room, HttpDownloader, DownloadWorker, enqueue and observe one file.</p></div>
+    <div class="phase"><b>Phase 2</b><h3>Storage</h3><p>MediaStore, SAF folder, app storage, sorting by type, free-space check.</p></div>
+    <div class="phase"><b>Phase 3</b><h3>Batches</h3><p>enqueueAll, scheduler with N slots, pause, resume, retry, Wi-Fi only.</p></div>
+    <div class="phase"><b>Phase 4</b><h3>Notifications</h3><p>Progress, buttons, batch summary, tap to open, permission flow.</p></div>
+    <div class="phase"><b>Phase 5</b><h3>Screens</h3><p>Downloads, Add sheet, Browse grid, share target, Settings.</p></div>
+    <div class="phase"><b>Phase 6</b><h3>Clean up</h3><p>Delete old Java classes. Tests with MockWebServer, work-testing and Turbine.</p></div>
+  </div>
+</section>
+
+</div>

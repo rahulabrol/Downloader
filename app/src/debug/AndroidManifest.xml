@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug only: lets on-device tests reach MockWebServer over plain HTTP on localhost. -->
+    <application android:networkSecurityConfig="@xml/network_security_config_debug">
+        <!-- Debug builds only: drive downloads from adb. See DebugDownloadReceiver.
+             DUMP is held by the adb shell but cannot be granted to normal apps, so no other app
+             on the device can send these commands. -->
+        <receiver
+            android:name=".debug.DebugDownloadReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.downloader.debug.ENQUEUE" />
+                <action android:name="com.downloader.debug.PAUSE" />
+                <action android:name="com.downloader.debug.RESUME" />
+                <action android:name="com.downloader.debug.CANCEL" />
+                <action android:name="com.downloader.debug.ENQUEUE_BATCH" />
+                <action android:name="com.downloader.debug.PAUSE_GROUP" />
+                <action android:name="com.downloader.debug.RESUME_GROUP" />
+                <action android:name="com.downloader.debug.CANCEL_GROUP" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

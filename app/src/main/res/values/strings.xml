@@ -1,11 +1,24 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Downloader</string>
-    <string name="notification_no_memory">No Memory</string>
-    <string name="notification_catalog_downloaded">Downloading...</string>
-    <string name="notification_error">Error while downloading</string>
-    <string name="local_service_started">Service started</string>
-    <string name="local_service_stopped">Service stopped</string>
-    <string name="local_service_label">Downloading...</string>
-    <string name="local_service_connected">Connected</string>
-    <string name="local_service_disconnected">Disconnected</string>
+    <string name="notification_channel_downloads">Downloads in progress</string>
+    <string name="notification_channel_finished">Finished downloads</string>
+    <string name="notification_paused">Paused · %1$s</string>
+    <string name="notification_completed">Downloaded · %1$s · tap to open</string>
+    <string name="notification_failed_title">Couldn\'t download %1$s</string>
+    <string name="notification_failed_unknown">Something went wrong</string>
+    <!-- "x of y downloaded" reads the same for any number in English. -->
+    <string name="notification_batch_progress" tools:ignore="PluralsCandidate">%1$d of %2$d downloaded</string>
+    <string name="notification_batch_paused" tools:ignore="PluralsCandidate">Paused · %1$d of %2$d downloaded</string>
+    <plurals name="notification_batch_done">
+        <item quantity="one">%1$d file downloaded</item>
+        <item quantity="other">%1$d files downloaded</item>
+    </plurals>
+    <string name="notification_batch_done_with_failures" tools:ignore="PluralsCandidate">%1$d of %2$d downloaded · %3$d failed</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_pause_all">Pause all</string>
+    <string name="action_resume_all">Resume all</string>
+    <string name="action_retry_failed">Retry failed</string>
 </resources>
