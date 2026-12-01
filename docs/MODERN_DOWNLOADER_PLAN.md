@@ -203,7 +203,7 @@ No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
 - [x] Debug adb receiver kept (debug builds only) and protected by `DUMP`, so only the adb shell can use it.
 - [x] Snackbars hosted per screen so they no longer cover the Add button; README written.
 - ✅ Totals: 67 JVM tests, 50 instrumented tests, lint clean, spotlessCheck clean, release build verified on an API 37 emulator.
-- Not done at the time: tests on Android 9 and below (done in Phase 8). Splitting into Gradle modules was optional and not needed at this size. Release signing for Play is not set up.
+- Not done at the time: tests on Android 9 and below (done in Phase 8). Splitting into Gradle modules was optional and not needed at this size. Release signing was not set up yet (done in Phase 9, for GitHub releases).
 
 ### Phase 7 — Download engine as a library ✅ done
 - [x] New `:downloader` Android library module (namespace `com.downloader.core`) holding the whole engine, its tests and Room schemas; `:app` uses it like any other app would.
@@ -225,6 +225,14 @@ No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
 - ✅ Verified on the API 28 emulator: no permission → `Android/data/com.downloader/files/Pictures/Downloader`, done notice opens it in Gallery; permission granted from the in-app dialog mid-download → `Pictures/Downloader`, indexed by the media scanner; PDF → `Download/Downloader`; notification and row "open" go through the FileProvider; pause (paused notice with progress) / resume to completion / cancel (partial file deleted) on a 100 MB file.
 - Note: that emulator has no working IPv6, so each connection first waited for the IPv6 attempt to time out (~20 s); environment only.
 - Note: `adb shell pm grant` of the storage permission does not give a running app write access to shared storage on API 28; installing with `-g` or granting through the dialog does.
+
+### Phase 9 — Release signing and GitHub releases ✅ set up (first release not run yet)
+- [x] One `MAJOR.MINOR.PATCH` version for the app and the library: `VERSION_NAME` in `gradle.properties`, overridden from the git tag on CI, validated by Gradle. App `versionCode` = `MAJOR*10000 + MINOR*100 + PATCH`.
+- [x] Release signing from git-ignored `keystore.properties` locally or `SIGNING_*` environment variables on CI; unsigned without them. Release keystore generated outside the repo (`~/.android/downloader-release.jks`, RSA 4096, 25 years, `CN=Downloader`).
+- [x] Library coordinates `com.github.rahulabrol:downloader:<version>` (fixed from `abrolrahul`), POM metadata, GitHub Packages repository.
+- [x] `.github/workflows/release.yml` on `vX.Y.Z` tags: checks → signed APK + AAR → signature check → GitHub Packages → GitHub Release with APK, AAR, SHA256SUMS and generated notes.
+- ✅ Verified locally: signed release APK (`apksigner verify`, `CN=Downloader`), tag-style version 1.2.3 → versionCode 10203, a malformed version rejected, the workflow's check and build commands run with environment-variable signing only. Workflow YAML parses.
+- Not verified: the workflow on GitHub (needs the repository secrets and a pushed tag) and publishing to GitHub Packages.
 
 ## 4. Target dependency set
 

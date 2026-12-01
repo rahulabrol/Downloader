@@ -7,10 +7,10 @@ plugins {
     `maven-publish`
 }
 
-// Coordinates used by publishToMavenLocal and by JitPack (which overrides the group with
-// com.github.<user> and the version with the git tag).
-group = "com.github.abrolrahul"
-version = "1.0.0"
+// Maven coordinates: com.github.rahulabrol:downloader:<VERSION_NAME>. The version is the shared
+// release version (gradle.properties, or the git tag on CI).
+group = "com.github.rahulabrol"
+version = rootProject.extra["versionName"] as String
 
 kotlin {
     // Every public declaration must say so: keeps the library's API surface deliberate.
@@ -101,6 +101,27 @@ publishing {
         register<MavenPublication>("release") {
             artifactId = "downloader"
             afterEvaluate { from(components["release"]) }
+            pom {
+                name.set("Downloader")
+                description.set("Background download library for Android: resumable, batched, WorkManager + Room.")
+                url.set("https://github.com/rahulabrol/Downloader")
+                scm {
+                    url.set("https://github.com/rahulabrol/Downloader")
+                    connection.set("scm:git:https://github.com/rahulabrol/Downloader.git")
+                }
+            }
+        }
+    }
+    repositories {
+        // GitHub Packages for this repository. CI passes GITHUB_ACTOR / GITHUB_TOKEN; locally, set
+        // gpr.user and gpr.key (a token with write:packages) in ~/.gradle/gradle.properties.
+        maven {
+            name = "GitHubPackages"
+            url = uri("https://maven.pkg.github.com/rahulabrol/Downloader")
+            credentials {
+                username = providers.gradleProperty("gpr.user").orElse(providers.environmentVariable("GITHUB_ACTOR")).orNull
+                password = providers.gradleProperty("gpr.key").orElse(providers.environmentVariable("GITHUB_TOKEN")).orNull
+            }
         }
     }
 }

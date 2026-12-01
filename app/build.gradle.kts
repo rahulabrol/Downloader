@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     // AGP 9 compiles Kotlin itself (built-in Kotlin), so no separate kotlin-android plugin.
     alias(libs.plugins.android.application)
@@ -7,6 +9,26 @@ plugins {
     // KSP must be applied before Hilt: Hilt registers its processor through it.
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+/**
+ * Release signing. Values come from keystore.properties in the project root (local builds, never
+ * committed) or from environment variables (CI, filled from GitHub secrets). Without them the
+ * release APK is built unsigned.
+ */
+val keystoreProperties = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}
+
+fun signingValue(property: String, env: String): String? = keystoreProperties.getProperty(property) ?: System.getenv(env)
+
+val releaseStoreFile = signingValue("storeFile", "SIGNING_STORE_FILE")
+
+/** MAJOR.MINOR.PATCH -> MAJOR * 10000 + MINOR * 100 + PATCH, so every release installs over the last. */
+val releaseVersionName = rootProject.extra["versionName"] as String
+val releaseVersionCode = releaseVersionName.split('.').map(String::toInt).let { (major, minor, patch) ->
+    require(minor < 100 && patch < 100) { "MINOR and PATCH must be below 100 for the version code" }
+    major * 10_000 + minor * 100 + patch
 }
 
 android {
@@ -20,15 +42,27 @@ android {
         applicationId = "com.downloader"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "2.0.0"
+        versionCode = releaseVersionCode
+        versionName = releaseVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "BASE_URL", "\"https://picsum.photos/\"")
     }
 
+    signingConfigs {
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = signingValue("storePassword", "SIGNING_STORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "SIGNING_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             // R8 shrinking and optimisation. No app-specific keep rules are needed: Retrofit,
             // kotlinx.serialization, Room, WorkManager and Hilt ship their own, and the download
             // library is reached only through classes its manifest names or the app calls.

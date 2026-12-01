@@ -10,6 +10,13 @@ plugins {
     alias(libs.plugins.spotless)
 }
 
+// Release version shared by :app and :downloader. Must be MAJOR.MINOR.PATCH.
+val versionName = providers.gradleProperty("VERSION_NAME").get()
+require(Regex("""\d+\.\d+\.\d+""").matches(versionName)) {
+    "VERSION_NAME must be MAJOR.MINOR.PATCH (e.g. 1.4.2), was '$versionName'"
+}
+extra["versionName"] = versionName
+
 // Formatting: ./gradlew spotlessApply fixes, spotlessCheck verifies. Rules live in .editorconfig.
 spotless {
     kotlin {

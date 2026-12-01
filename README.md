@@ -24,7 +24,7 @@ Jetpack Compose (Material 3).
 8. [How it works](#how-it-works): architecture, life of a download, scheduling, resume, storage, errors
 9. [Limits and known behaviour](#limits-and-known-behaviour)
 10. [The demo app](#the-demo-app)
-11. [Building, testing and publishing](#building-testing-and-publishing)
+11. [Building, testing and publishing](#building-testing-and-publishing), including [releasing](#releasing)
 
 ---
 
@@ -50,7 +50,7 @@ Jetpack Compose (Material 3).
 ```kotlin
 // 1. build.gradle.kts
 dependencies {
-    implementation("com.github.abrolrahul:downloader:1.0.0")
+    implementation("com.github.rahulabrol:downloader:1.0.0")
 }
 
 // 2. Anywhere you have a Context (Activity, ViewModel via Application, Service…)
@@ -94,7 +94,7 @@ dependencies { implementation(project(":downloader")) }
 **Option B: from another project, through Maven Local**
 
 ```bash
-./gradlew :downloader:publishToMavenLocal   # puts com.github.abrolrahul:downloader:1.0.0 in ~/.m2
+./gradlew :downloader:publishToMavenLocal   # puts com.github.rahulabrol:downloader:1.0.0 in ~/.m2
 ```
 
 ```kotlin
@@ -102,15 +102,43 @@ dependencies { implementation(project(":downloader")) }
 dependencyResolutionManagement { repositories { mavenLocal(); google(); mavenCentral() } }
 
 // its app/build.gradle.kts
-dependencies { implementation("com.github.abrolrahul:downloader:1.0.0") }
+dependencies { implementation("com.github.rahulabrol:downloader:1.0.0") }
 ```
 
-**Option C: JitPack** (once a release is tagged on GitHub, e.g. `v1.0.0`):
+**Option C: GitHub Packages** (every [release](https://github.com/rahulabrol/Downloader/releases)
+is published there). GitHub's Maven registry asks for a login even for public packages: use your
+GitHub username and a [personal access token](https://github.com/settings/tokens) with the
+`read:packages` scope.
+
+```properties
+# ~/.gradle/gradle.properties (not in the project, so the token is never committed)
+gpr.user=your-github-username
+gpr.key=ghp_your_token_with_read_packages
+```
 
 ```kotlin
-dependencyResolutionManagement { repositories { google(); mavenCentral(); maven("https://jitpack.io") } }
-dependencies { implementation("com.github.abrolrahul:Downloader:v1.0.0") }
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven {
+            url = uri("https://maven.pkg.github.com/rahulabrol/Downloader")
+            credentials {
+                username = providers.gradleProperty("gpr.user").get()
+                password = providers.gradleProperty("gpr.key").get()
+            }
+        }
+    }
+}
+
+// app/build.gradle.kts
+dependencies { implementation("com.github.rahulabrol:downloader:1.0.0") }
 ```
+
+**Option D: the AAR file.** Each GitHub Release also has `downloader-<version>.aar` attached. A
+bare AAR doesn't bring its dependencies along, so add them yourself (see
+`downloader/build.gradle.kts`). Options A–C are easier.
 
 The library brings OkHttp and kotlinx-coroutines in as API dependencies (they appear in its public
 API). Room, WorkManager, DataStore, androidx.startup, kotlinx-serialization and Timber come in as
@@ -705,7 +733,7 @@ Requirements: Android Studio 2026.2+, JDK 17+.
 
 ```bash
 ./gradlew assembleDebug                      # debug APK
-./gradlew assembleRelease                    # R8-shrunk release APK (unsigned unless signing is configured)
+./gradlew assembleRelease                    # R8-shrunk release APK (signed when keystore.properties exists)
 ./gradlew :downloader:publishToMavenLocal    # library AAR + sources into ~/.m2
 ```
 
@@ -722,6 +750,54 @@ Most tests are in the library (`downloader/src/test`, `downloader/src/androidTes
 tests run the real `DownloadWorker` against a local MockWebServer, which the library's test APK
 alone may reach over cleartext. Note that `connectedDebugAndroidTest` uninstalls the app when it
 finishes, which clears its data and notification permission on that device.
+
+### Releasing
+
+Releases are published on GitHub only: a signed APK and the library AAR on the
+[Releases](https://github.com/rahulabrol/Downloader/releases) page, and the library in this
+repository's **Packages**. Versions follow `MAJOR.MINOR.PATCH`:
+
+| Bump | When |
+|---|---|
+| `MAJOR` | A breaking change to the library's public API or behaviour (e.g. a removed method, a changed default) |
+| `MINOR` | New features that keep existing code working |
+| `PATCH` | Bug fixes only |
+
+The app and the library share one version. `VERSION_NAME` in `gradle.properties` is what local
+builds use. A release takes its version from the git tag instead, and the app's `versionCode` is
+derived as `MAJOR × 10000 + MINOR × 100 + PATCH` (so `MINOR` and `PATCH` stay below 100).
+
+**To release** (from `master`, after merging):
+
+```bash
+# 1. set VERSION_NAME in gradle.properties to the new version, commit it
+# 2. tag and push — the tag starts the release workflow
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+`.github/workflows/release.yml` then:
+1. checks the tag is `vMAJOR.MINOR.PATCH`;
+2. runs the formatting check, lint and unit tests;
+3. builds the signed release APK and the library AAR, and verifies the APK signature;
+4. publishes `com.github.rahulabrol:downloader:<version>` to GitHub Packages;
+5. creates the GitHub Release `v<version>` with `Downloader-<version>.apk`,
+   `downloader-<version>.aar`, `SHA256SUMS.txt` and notes generated from the merged pull requests.
+
+A version can only be published to GitHub Packages once. To fix a bad release, release the next
+`PATCH` version.
+
+**Signing.** The release key is never committed (`*.jks`, `*.keystore` and `keystore.properties`
+are git-ignored).
+
+- *Locally*: `keystore.properties` in the project root, with `storeFile`, `storePassword`,
+  `keyAlias`, `keyPassword`. Without it, `assembleRelease` builds an unsigned APK.
+- *On GitHub*: repository secrets `SIGNING_KEYSTORE_BASE64` (output of
+  `base64 -i release.jks`), `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`.
+  The workflow writes the keystore to a temporary file and deletes it afterwards.
+
+Keep a backup of the keystore and its passwords. Android only installs an update over an existing
+app if it's signed with the same key, so losing the key means users have to uninstall to update.
 
 ### Debug tools
 
