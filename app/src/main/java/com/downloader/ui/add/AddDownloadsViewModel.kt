@@ -7,7 +7,7 @@ import com.downloader.core.download.LinkExtractor
 import com.downloader.core.download.model.Destination
 import com.downloader.core.download.model.DownloadRequest
 import com.downloader.core.download.model.NetworkPolicy
-import com.downloader.core.settings.SettingsRepository
+import com.downloader.core.settings.DownloaderSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -58,7 +58,7 @@ object AddDownloadsLogic {
 }
 
 @HiltViewModel
-class AddDownloadsViewModel @Inject constructor(private val downloadManager: DownloadManager, private val settings: SettingsRepository) :
+class AddDownloadsViewModel @Inject constructor(private val downloadManager: DownloadManager, private val settings: DownloaderSettings) :
     ViewModel() {
 
     private val _state = MutableStateFlow(AddDownloadsState())

@@ -1,10 +1,10 @@
 package com.downloader.ui.downloads
 
+import com.downloader.core.download.DownloadText
 import com.downloader.core.download.model.Download
 import com.downloader.core.download.model.DownloadCategory
 import com.downloader.core.download.model.DownloadGroup
 import com.downloader.core.download.model.DownloadStatus
-import com.downloader.core.notification.NotificationText
 
 enum class StatusFilter(val label: String) {
     ALL("All"),
@@ -86,10 +86,10 @@ object DownloadsLogic {
 
     /** The second line of a row. */
     fun statusLine(d: Download): String = when (d.status) {
-        DownloadStatus.RUNNING -> NotificationText.progress(d.downloadedBytes, d.totalBytes, d.bytesPerSecond, d.secondsLeft)
+        DownloadStatus.RUNNING -> DownloadText.progress(d.downloadedBytes, d.totalBytes, d.bytesPerSecond, d.secondsLeft)
         DownloadStatus.QUEUED -> if (d.errorMessage != null) "Retrying soon · ${d.errorMessage}" else "Queued"
-        DownloadStatus.PAUSED -> "Paused · " + NotificationText.progress(d.downloadedBytes, d.totalBytes, null, null)
-        DownloadStatus.COMPLETED -> "${NotificationText.formatBytes(d.totalBytes)} · ${categoryLabel(d.category)}"
+        DownloadStatus.PAUSED -> "Paused · " + DownloadText.progress(d.downloadedBytes, d.totalBytes, null, null)
+        DownloadStatus.COMPLETED -> "${DownloadText.formatBytes(d.totalBytes)} · ${categoryLabel(d.category)}"
         DownloadStatus.FAILED -> "Failed · ${d.errorMessage ?: "unknown error"}"
         DownloadStatus.CANCELLED -> "Cancelled"
     }
@@ -99,7 +99,7 @@ object DownloadsLogic {
         val g = card.group
         val parts = mutableListOf("${g.completedFiles} of ${g.totalFiles}")
         if (card.paused) parts += "Paused"
-        card.bytesPerSecond?.takeIf { it >= 1 }?.let { parts += "${NotificationText.formatBytes(it.toLong())}/s" }
+        card.bytesPerSecond?.takeIf { it >= 1 }?.let { parts += "${DownloadText.formatBytes(it.toLong())}/s" }
         parts += "${(g.progress * 100).toInt()}%"
         if (g.failedFiles > 0) parts += "${g.failedFiles} failed"
         return parts.joinToString(" · ")

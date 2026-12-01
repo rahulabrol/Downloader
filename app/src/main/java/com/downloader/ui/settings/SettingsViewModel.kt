@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.downloader.core.download.model.Destination
 import com.downloader.core.download.model.SchedulingConfig
-import com.downloader.core.settings.SettingsRepository
+import com.downloader.core.settings.DownloaderSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 data class SettingsUiState(val destination: Destination = Destination.ByFileType, val scheduling: SchedulingConfig = SchedulingConfig())
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(private val settings: SettingsRepository) : ViewModel() {
+class SettingsViewModel @Inject constructor(private val settings: DownloaderSettings) : ViewModel() {
 
     val state: StateFlow<SettingsUiState> = combine(settings.destination, settings.schedulingConfig, ::SettingsUiState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Test APK only: lets on-device tests reach MockWebServer over plain HTTP on localhost. -->
+    <application android:networkSecurityConfig="@xml/downloader_network_security_config_test" />
+
+</manifest>

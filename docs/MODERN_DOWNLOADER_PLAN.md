@@ -205,6 +205,18 @@ No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
 - ✅ Totals: 67 JVM tests, 50 instrumented tests, lint clean, spotlessCheck clean, release build verified on an API 37 emulator.
 - Not done: tests on Android 9 and below (no system image installed; needs a ~1 GB download). Splitting into Gradle modules was optional and not needed at this size. Release signing for Play is not set up.
 
+### Phase 7 — Download engine as a library ✅ done
+- [x] New `:downloader` Android library module (namespace `com.downloader.core`) holding the whole engine, its tests and Room schemas; `:app` uses it like any other app would.
+- [x] No Hilt in the library: a small internal object graph (`DownloaderGraph`) builds everything once per process. `DownloadWorker` has the plain `(Context, WorkerParameters)` constructor, so it works with WorkManager's default factory and with Hilt's (which falls back to it).
+- [x] Public API kept deliberate with Kotlin explicit API mode: `Downloader`, `DownloaderConfig` / `NotificationConfig`, `DownloadManager`, `DownloaderSettings`, the models, `LinkExtractor`, `FileIntents`, `DownloadText`. Everything else is `internal`.
+- [x] Starts itself through androidx.startup (`DownloaderInitializer`); the background work is posted until after `Application.onCreate` so apps that configure WorkManager there are not raced.
+- [x] Configurable notification icon, tap target and status notices; configurable OkHttp client and shared-storage folder name.
+- [x] Library resources prefixed `downloader_`; own FileProvider authority (`<app>.downloader.files`) and DataStore file (`downloader_settings`), so nothing clashes with the host app.
+- [x] `maven-publish` set up (release AAR + sources); README section on using the library.
+- ✅ Verified: 67 JVM tests (54 library, 13 app), 50 instrumented tests (42 library, 8 app), lint and spotless clean. R8 release build on the emulator: shared link → photo saved to `Pictures/Downloader` through the library's worker with its "Downloaded" notification; PDF to app storage opened in Drive's PDF viewer through the library's FileProvider.
+- Note: the app's settings moved to a new DataStore file, so "Save to" and the other settings reset once after updating.
+- Not re-checked on the device: tapping a "done" notification (the same intent as tapping the row, which was checked).
+
 ## 4. Target dependency set
 
 Kotlin 2.x · Coroutines · AndroidX Core/Activity/Lifecycle (`lifecycle-runtime-compose`) ·

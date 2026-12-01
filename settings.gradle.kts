@@ -21,3 +21,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Downloader"
 include(":app")
+// The download engine, published as a library; :app is a demo that uses it like any other app.
+include(":downloader")

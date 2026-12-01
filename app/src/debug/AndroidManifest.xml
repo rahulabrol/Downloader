@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Debug only: lets on-device tests reach MockWebServer over plain HTTP on localhost. -->
-    <application android:networkSecurityConfig="@xml/network_security_config_debug">
+    <application>
         <!-- Debug builds only: drive downloads from adb. See DebugDownloadReceiver.
              DUMP is held by the adb shell but cannot be granted to normal apps, so no other app
              on the device can send these commands. -->

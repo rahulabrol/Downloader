@@ -6,6 +6,9 @@ where they stopped.
 
 Built with Kotlin, Coroutines and Flow, WorkManager, Room, OkHttp, Hilt and Jetpack Compose (Material 3).
 
+The download engine is a separate library module, `:downloader`, that any Android app can use (see
+[Using the library](#using-the-library)). The `:app` module is a full app built on it.
+
 ## What it does
 
 - **Add downloads** by pasting links (any text with links in it works), by sharing a link to
@@ -36,14 +39,64 @@ UI (Compose) ──► DownloadManager ──► Room (single source of truth) �
 A fuller walkthrough with diagrams is in [`docs/downloader-blueprint.html`](docs/downloader-blueprint.html),
 and the phase-by-phase history in [`docs/MODERN_DOWNLOADER_PLAN.md`](docs/MODERN_DOWNLOADER_PLAN.md).
 
-| Package | What lives there |
+| Module / package | What lives there |
 |---|---|
-| `core/database` | Room entities, DAO, migrations (schemas exported to `app/schemas`) |
-| `core/download` | `DownloadManager`, `DownloadScheduler`, `DownloadWorker`, `HttpDownloader`, `FileStore`, name and MIME rules |
-| `core/notification` | Notification building, the Room-driven coordinator, button receiver |
-| `core/settings` | DataStore-backed settings |
-| `data` | Picsum API and paging source for Browse |
-| `ui` | Compose screens: Downloads, Add sheet, Browse, Settings |
+| `downloader` · `core` | `Downloader` (entry point), `DownloaderConfig`, the startup initializer and the object graph |
+| `downloader` · `core/database` | Room entities, DAO, migrations (schemas exported to `downloader/schemas`) |
+| `downloader` · `core/download` | `DownloadManager`, `DownloadScheduler`, `DownloadWorker`, `HttpDownloader`, `FileStore`, name and MIME rules |
+| `downloader` · `core/notification` | Notification building, the Room-driven coordinator, button receiver |
+| `downloader` · `core/settings` | `DownloaderSettings` (DataStore) |
+| `app` · `data` | Picsum API and paging source for Browse |
+| `app` · `ui` | Compose screens: Downloads, Add sheet, Browse, Settings |
+
+## Using the library
+
+Add the dependency. In this repository, `implementation(project(":downloader"))`. From another
+project, publish it with `./gradlew :downloader:publishToMavenLocal` and use
+`com.github.abrolrahul:downloader:1.0.0` with `mavenLocal()`, or get it from JitPack once a version
+is tagged on GitHub.
+
+```kotlin
+val downloads = Downloader.manager(context)
+
+// One file, or a batch
+val id = downloads.enqueue(DownloadRequest("https://example.org/report.pdf"))
+val batchId = downloads.enqueueAll(urls.map { DownloadRequest(it) }, groupName = "Holiday photos")
+
+// Everything is a Flow backed by the database, so it survives rotation and process death
+downloads.observe(id).collect { d -> println("${d?.status} ${d?.progress}") }
+
+downloads.pause(id); downloads.resume(id); downloads.cancel(id); downloads.retry(id)
+
+// Open a finished file
+context.startActivity(FileIntents.view(context, download.destinationUri!!, download.mimeType))
+
+// Defaults for all downloads: Save to, downloads at once, Wi-Fi only, battery
+Downloader.settings(context).setWifiOnly(true)
+```
+
+It needs no setup. It starts with the app process (androidx.startup), carries on downloads from
+earlier runs, and adds its own permissions, receiver, FileProvider and foreground-service type
+through manifest merging. It works with or without Hilt and with any WorkManager setup. Your app
+still has to ask for `POST_NOTIFICATIONS` on Android 13+ (without it downloads run silently) and
+`WRITE_EXTERNAL_STORAGE` on Android 9 and below.
+
+Optional configuration: implement `DownloaderConfig.Provider` on your `Application`. The library
+reads it before `onCreate`, so it must not use anything injected there.
+
+```kotlin
+class MyApp : Application(), DownloaderConfig.Provider {
+    override val downloaderConfig = DownloaderConfig(
+        okHttpClient = myClient,              // shared pool, auth interceptors…
+        publicFolderName = "MyApp",           // Pictures/MyApp, Download/MyApp…
+        notifications = NotificationConfig(
+            smallIcon = R.drawable.ic_my_download,
+            contentIntent = Intent(this, DownloadsActivity::class.java),
+            showStatusNotifications = true,   // paused / done / failed / batch notices
+        ),
+    )
+}
+```
 
 ## Building
 
@@ -52,6 +105,7 @@ Requirements: Android Studio 2026.2+, JDK 17+ (Gradle runs on the JDK Android St
 ```bash
 ./gradlew assembleDebug          # debug APK
 ./gradlew assembleRelease        # R8-shrunk release APK (unsigned unless signing is configured)
+./gradlew :downloader:publishToMavenLocal   # library AAR + sources into ~/.m2
 ```
 
 ## Checks

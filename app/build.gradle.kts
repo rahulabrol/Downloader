@@ -7,12 +7,6 @@ plugins {
     // KSP must be applied before Hilt: Hilt registers its processor through it.
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
-    alias(libs.plugins.room)
-}
-
-room {
-    // Exported schemas are committed so future migrations can be tested against them.
-    schemaDirectory("$projectDir/schemas")
 }
 
 android {
@@ -36,7 +30,8 @@ android {
     buildTypes {
         release {
             // R8 shrinking and optimisation. No app-specific keep rules are needed: Retrofit,
-            // kotlinx.serialization, Room, WorkManager and Hilt ship their own.
+            // kotlinx.serialization, Room, WorkManager and Hilt ship their own, and the download
+            // library is reached only through classes its manifest names or the app calls.
             optimization {
                 enable = true
             }
@@ -59,11 +54,6 @@ android {
         }
     }
 
-    sourceSets {
-        // Lets MigrationTestHelper read the exported Room schemas.
-        getByName("androidTest").assets.directories.add("$projectDir/schemas")
-    }
-
     lint {
         // Any new lint warning fails the build, so they cannot quietly pile up.
         abortOnError = true
@@ -75,6 +65,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":downloader"))
+
     implementation(libs.androidx.core.ktx)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.bundles.compose)
@@ -85,14 +77,6 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    implementation(libs.androidx.hilt.work)
-    ksp(libs.androidx.hilt.compiler)
-
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
-    implementation(libs.androidx.work.runtime.ktx)
-    implementation(libs.androidx.datastore.preferences)
 
     implementation(libs.bundles.network)
     implementation(libs.coil)
@@ -104,7 +88,6 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.androidx.paging.testing)
 
     androidTestImplementation(libs.androidx.test.junit)
@@ -112,9 +95,6 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.kotlinx.coroutines.test)
-    androidTestImplementation(libs.androidx.room.testing)
-    androidTestImplementation(libs.androidx.work.testing)
-    androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     // Provides the empty activity createComposeRule() launches into.

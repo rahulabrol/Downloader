@@ -1,6 +1,7 @@
 // Root build file: plugins are resolved here once and applied per module.
 plugins {
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.ksp) apply false
@@ -12,11 +13,11 @@ plugins {
 // Formatting: ./gradlew spotlessApply fixes, spotlessCheck verifies. Rules live in .editorconfig.
 spotless {
     kotlin {
-        target("app/src/**/*.kt")
+        target("app/src/**/*.kt", "downloader/src/**/*.kt")
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
-        target("*.gradle.kts", "app/*.gradle.kts")
+        target("*.gradle.kts", "app/*.gradle.kts", "downloader/*.gradle.kts")
         ktlint(libs.versions.ktlint.get())
     }
 }

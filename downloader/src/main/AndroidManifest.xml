@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything here is merged into the app that uses the library. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Running downloads are foreground work so they are not killed mid-file. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Requested at runtime by the app (Android 13+); without it downloads run silently. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Android 9 and below only: writing to the public Pictures/Movies/Music/Download folders.
+         Android 10+ saves through MediaStore, which needs no permission. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <application>
+        <!-- Pause / Resume / Cancel / Retry buttons on notifications. -->
+        <receiver
+            android:name=".notification.DownloadActionReceiver"
+            android:exported="false" />
+
+        <!-- Lets "tap to open" hand app-storage downloads to other apps. Its own authority, so it
+             never clashes with a FileProvider the app declares. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.downloader.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/downloader_file_paths" />
+        </provider>
+
+        <!-- WorkManager's foreground service must declare the type used by DownloadWorker. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
+        <!-- Starts the library when the app process starts: reschedules queued downloads and
+             keeps the notifications in step with them. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="com.downloader.core.DownloaderInitializer"
+                android:value="androidx.startup" />
+        </provider>
+    </application>
+
+</manifest>
