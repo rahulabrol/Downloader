@@ -12,9 +12,21 @@ A background download library for Android, plus a full app built on it.
 Built with Kotlin, Coroutines/Flow, WorkManager, Room, OkHttp and DataStore. The app adds Hilt and
 Jetpack Compose (Material 3).
 
+<p align="center">
+  <img src="docs/screenshots/downloads.png" width="250" alt="Downloads list: a batch, running, paused, finished and failed downloads">
+  &nbsp;
+  <img src="docs/screenshots/notifications.png" width="250" alt="Notifications with progress, speed, time left and Pause / Cancel buttons">
+  &nbsp;
+  <img src="docs/screenshots/add.png" width="250" alt="Add downloads sheet with three links found in shared text">
+</p>
+
+**[Download the latest APK](https://github.com/rahulabrol/Downloader/releases/latest)** ·
+[See it in action](#a-tour-of-the-app) · [Use the library](#quick-start)
+
 **Contents**
 
 1. [Features](#features)
+   · [A tour of the app](#a-tour-of-the-app)
 2. [Quick start](#quick-start)
 3. [Installing the library](#installing-the-library)
 4. [Using the library](#using-the-library): queueing, batches, observing, controls, files, settings, notifications
@@ -42,6 +54,113 @@ Jetpack Compose (Material 3).
 | **Retries** | Network errors, timeouts, 408/429 and 5xx are retried with exponential backoff (up to 5 attempts). 404/403-style errors fail at once with a readable reason. |
 | **Free-space check** | A download that cannot fit fails before any bytes arrive ("needs 20.0 GB, 8.1 GB free"). |
 | **No DI framework required** | Works in apps with Hilt, Koin or nothing, and with any WorkManager setup. |
+
+### A tour of the app
+
+What follows is one download from start to finish. Every screen is the demo app (`:app`) running
+on the library, so your app gets the same behaviour.
+
+<table>
+<tr>
+<td width="34%"><img src="docs/screenshots/add.png" alt="Add downloads sheet"></td>
+<td>
+
+**1. Add links: typed, pasted or shared**
+
+Paste any text, or share it from another app ("Share → Downloader"). Links are picked out
+automatically (`LinkExtractor`). Here a message with three links became a batch of three.
+
+- One link: you can give it a file name.
+- Several links: they become one **batch** with a name.
+- **Save to**: by file type, the Download folder, a folder you pick, or app storage.
+- **Only on Wi-Fi** for this download.
+
+Library: `enqueue(DownloadRequest(...))` / `enqueueAll(requests, groupName)`.
+
+</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/downloads.png" alt="Downloads list with every state"></td>
+<td>
+
+**2. Watch it run, with every state in one list**
+
+- **Batch card** (top): "0 of 4 · 4.7 MB/s · 3%", with Pause all and Cancel.
+- **Queued**: waiting for a free slot. Here at most 3 run at once, so the 4th waits.
+- **Running**: percentage, size, speed and **time left**, with a Pause button.
+- **Paused** at 55%. Resume continues from 55.2 MB with an HTTP `Range` request.
+- **Done**: the type badge and size; tap to open the file.
+- **Failed**: the reason ("Server returned 404"), with a Retry button.
+
+Filter chips (All / Active / Done / Failed / file types) sit on top. Swipe a row to cancel or
+remove it (with Undo), or long-press to select several.
+
+Library: everything here comes from `observeAll()` and `observeGroups()`, Flows backed by Room.
+
+</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/notifications.png" alt="Download notifications"></td>
+<td>
+
+**3. Keep going in the background**
+
+Downloads run as foreground work, so they keep going with the app closed and pick up again
+after the process is killed or the phone restarts.
+
+- Each running download shows a notification with speed, time left, **Pause** and **Cancel**.
+- A batch gets one notification with **Pause all** and **Cancel**.
+- Finished files show "Downloaded · 2.7 MB · tap to open". Failures show the reason and a
+  **Retry** button.
+
+Library: all of this comes built in; icon, tap target and the optional notices are set in
+`NotificationConfig`.
+
+</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/browse.jpg" alt="Browse photos with multi-select"></td>
+<td>
+
+**4. Pick many at once**
+
+The **Browse** tab is a paged photo grid. Tap photos to select them, then **Download** queues
+them as one batch. Photos that are already saved show a "Saved" badge and live progress.
+
+Library: one `enqueueAll` call; the badges come from `observeAll()`.
+
+</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/settings.png" alt="Settings screen"></td>
+<td>
+
+**5. Control where and when**
+
+- **Save new downloads to**: by file type (`Pictures/Downloader`, `Movies/Downloader`, …), the
+  Download folder, any folder you pick (even an SD card), or app-only storage.
+- **Downloads at once**: 1–5.
+- **Only on Wi-Fi**: downloads on mobile data stop, and start again by themselves when Wi-Fi
+  returns.
+- **Wait while battery is low.**
+- **Notification permission** status with a shortcut to system settings.
+
+Library: `Downloader.settings(context)`; changes apply to the running queue at once.
+
+</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/dark.png" alt="Downloads list in dark mode"></td>
+<td>
+
+**6. Light and dark**
+
+Material 3, with Material You colours on Android 12+ and a matching palette below that. Dark mode
+follows the system.
+
+</td>
+</tr>
+</table>
 
 ---
 
@@ -702,7 +821,8 @@ in [`docs/MODERN_DOWNLOADER_PLAN.md`](docs/MODERN_DOWNLOADER_PLAN.md).
 
 ## The demo app
 
-`:app` is a complete downloader built on the library:
+`:app` is a complete downloader built on the library (screenshots in
+[A tour of the app](#a-tour-of-the-app)):
 
 - **Downloads**: filter chips (All / Active / Done / Failed, plus file types), batch cards with
   progress and Pause all, rows with speed and time left, swipe to cancel/remove with Undo,
