@@ -10,6 +10,8 @@
 # Needs these repository secrets (Settings → Secrets and variables → Actions):
 #   SIGNING_KEYSTORE_BASE64   base64 of the release keystore (.jks)
 #   SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD
+#   RELEASE_TOKEN             the maintainer's own token (repo + write:packages), so the release and
+#                             the package are published under the maintainer's name, not a bot's
 name: Release
 
 on:
@@ -17,9 +19,9 @@ on:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
 
+# Publishing uses RELEASE_TOKEN; the workflow's own token only needs to read the code.
 permissions:
-  contents: write # create the release
-  packages: write # publish to GitHub Packages
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -51,6 +53,15 @@ jobs:
       - name: Android SDK platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
 
+      - name: Release token
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::error::Secret RELEASE_TOKEN is not set"
+            exit 1
+          fi
+
       - name: Release keystore
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
@@ -81,12 +92,13 @@ jobs:
 
       - name: Publish the library to GitHub Packages
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.repository_owner }}
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: ./gradlew -PVERSION_NAME="$VERSION" :downloader:publishReleasePublicationToGitHubPackagesRepository
 
       - name: Create the GitHub Release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           mkdir dist
           cp app/build/outputs/apk/release/app-release.apk "dist/Downloader-$VERSION.apk"

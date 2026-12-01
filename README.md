@@ -795,6 +795,9 @@ are git-ignored).
 - *On GitHub*: repository secrets `SIGNING_KEYSTORE_BASE64` (output of
   `base64 -i release.jks`), `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`.
   The workflow writes the keystore to a temporary file and deletes it afterwards.
+- `RELEASE_TOKEN`: the maintainer's own GitHub token with `repo` and `write:packages`. The release
+  and the package are published with it, so they show the maintainer as author rather than the
+  github-actions bot.
 
 Keep a backup of the keystore and its passwords. Android only installs an update over an existing
 app if it's signed with the same key, so losing the key means users have to uninstall to update.
