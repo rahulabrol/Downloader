@@ -203,7 +203,7 @@ No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
 - [x] Debug adb receiver kept (debug builds only) and protected by `DUMP`, so only the adb shell can use it.
 - [x] Snackbars hosted per screen so they no longer cover the Add button; README written.
 - ✅ Totals: 67 JVM tests, 50 instrumented tests, lint clean, spotlessCheck clean, release build verified on an API 37 emulator.
-- Not done: tests on Android 9 and below (no system image installed; needs a ~1 GB download). Splitting into Gradle modules was optional and not needed at this size. Release signing for Play is not set up.
+- Not done at the time: tests on Android 9 and below (done in Phase 8). Splitting into Gradle modules was optional and not needed at this size. Release signing for Play is not set up.
 
 ### Phase 7 — Download engine as a library ✅ done
 - [x] New `:downloader` Android library module (namespace `com.downloader.core`) holding the whole engine, its tests and Room schemas; `:app` uses it like any other app would.
@@ -216,6 +216,15 @@ No more `READ/WRITE_EXTERNAL_STORAGE` on modern devices.
 - ✅ Verified: 67 JVM tests (54 library, 13 app), 50 instrumented tests (42 library, 8 app), lint and spotless clean. R8 release build on the emulator: shared link → photo saved to `Pictures/Downloader` through the library's worker with its "Downloaded" notification; PDF to app storage opened in Drive's PDF viewer through the library's FileProvider.
 - Note: the app's settings moved to a new DataStore file, so "Save to" and the other settings reset once after updating.
 - Not re-checked on the device: tapping a "done" notification (the same intent as tapping the row, which was checked).
+
+### Phase 8 — Android 9 (API 28) testing ✅ done
+- [x] API 28 arm64 emulator image installed; full device suite run on it (39 library + 8 app tests pass; 7 MediaStore tests are Android 10+ only and skipped).
+- [x] **Fixed: status notifications died on Android 9 and below.** Files saved to public folders (or the app's external folder) have `file://` URIs the FileProvider did not cover, so building the "done" notice threw and stopped every later paused/done/failed notice; tapping such a row would have crashed too. The provider now covers `Pictures/`, `Movies/`, `Music/`, `Download/` and the app's external files; the coordinator survives one failing notification; the "done" notice falls back to opening the app. New `FileIntentsTest` (fails without the fix).
+- [x] **Fixed: the app never asked for storage on Android 9 and below** (lost when the View UI was replaced in Phase 5), so files always went to the app's own external folder. It now asks for storage (≤ 28) together with notifications (33+) when the user starts a download.
+- [x] **Fixed: sharing a link to the app when it was not running crashed it** ("You must call setGraph() before calling getGraph()"): navigation happened during the first composition. Not specific to Android 9; moved into a `LaunchedEffect`.
+- ✅ Verified on the API 28 emulator: no permission → `Android/data/com.downloader/files/Pictures/Downloader`, done notice opens it in Gallery; permission granted from the in-app dialog mid-download → `Pictures/Downloader`, indexed by the media scanner; PDF → `Download/Downloader`; notification and row "open" go through the FileProvider; pause (paused notice with progress) / resume to completion / cancel (partial file deleted) on a 100 MB file.
+- Note: that emulator has no working IPv6, so each connection first waited for the IPv6 attempt to time out (~20 s); environment only.
+- Note: `adb shell pm grant` of the storage permission does not give a running app write access to shared storage on API 28; installing with `-g` or granting through the dialog does.
 
 ## 4. Target dependency set
 

@@ -6,6 +6,7 @@ import com.downloader.core.download.model.DownloadGroup
 import com.downloader.core.download.model.DownloadStatus
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * Turns changes in Room into status notifications, the same way the screens get their state.
@@ -19,11 +20,13 @@ internal class NotificationCoordinator(private val downloadManager: DownloadMana
             val transitions = DownloadTransitions()
             downloadManager.observeAll().collect { downloads ->
                 transitions.update(downloads).forEach { event ->
-                    when (event) {
-                        is DownloadTransitions.Event.Paused -> notifications.showPaused(event.download)
-                        is DownloadTransitions.Event.Completed -> notifications.showCompleted(event.download)
-                        is DownloadTransitions.Event.Failed -> notifications.showFailed(event.download)
-                        is DownloadTransitions.Event.Clear -> notifications.clearStatus(event.downloadId)
+                    safely(event) {
+                        when (event) {
+                            is DownloadTransitions.Event.Paused -> notifications.showPaused(event.download)
+                            is DownloadTransitions.Event.Completed -> notifications.showCompleted(event.download)
+                            is DownloadTransitions.Event.Failed -> notifications.showFailed(event.download)
+                            is DownloadTransitions.Event.Clear -> notifications.clearStatus(event.downloadId)
+                        }
                     }
                 }
             }
@@ -32,13 +35,24 @@ internal class NotificationCoordinator(private val downloadManager: DownloadMana
             val transitions = BatchTransitions()
             downloadManager.observeGroups().collect { groups ->
                 transitions.update(groups).forEach { event ->
-                    when (event) {
-                        is BatchTransitions.Event.Progress -> notifications.showBatchProgress(event.group)
-                        is BatchTransitions.Event.Finished -> notifications.showBatchFinished(event.group)
-                        is BatchTransitions.Event.Clear -> notifications.clearBatch(event.groupId)
+                    safely(event) {
+                        when (event) {
+                            is BatchTransitions.Event.Progress -> notifications.showBatchProgress(event.group)
+                            is BatchTransitions.Event.Finished -> notifications.showBatchFinished(event.group)
+                            is BatchTransitions.Event.Clear -> notifications.clearBatch(event.groupId)
+                        }
                     }
                 }
             }
+        }
+    }
+
+    /** One notification that cannot be built or posted must not stop all the others. */
+    private inline fun safely(event: Any, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: RuntimeException) {
+            Timber.e(e, "Could not show notification for %s", event)
         }
     }
 }

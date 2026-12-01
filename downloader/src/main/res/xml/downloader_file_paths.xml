@@ -1,7 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only finished app-storage downloads are shareable; partial files are not. -->
+<!-- Every place a finished download can have a file:// URI, so "open" works for all of them.
+     Partial files (no_backup/) are deliberately not shareable. -->
 <paths>
+    <!-- Destination.AppStorage -->
     <files-path
         name="downloads"
         path="downloads/" />
+    <!-- Android 9 and below, shared storage with WRITE_EXTERNAL_STORAGE: Pictures/<folder> etc. -->
+    <external-path
+        name="pictures"
+        path="Pictures/" />
+    <external-path
+        name="movies"
+        path="Movies/" />
+    <external-path
+        name="music"
+        path="Music/" />
+    <external-path
+        name="download"
+        path="Download/" />
+    <!-- Android 9 and below without the permission: the app's own external folders. -->
+    <external-files-path
+        name="external_files"
+        path="." />
 </paths>

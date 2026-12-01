@@ -115,7 +115,12 @@ internal class DownloadNotifications(private val context: Context, private val c
                 .setContentText(
                     context.getString(R.string.downloader_notification_completed, DownloadText.formatBytes(download.totalBytes)),
                 )
-                .setContentIntent(download.destinationUri?.let { openFile(download.id, it, download.mimeType) } ?: openApp())
+                // If the file can't be offered to other apps, the notice still shows and opens the app instead.
+                .setContentIntent(
+                    download.destinationUri
+                        ?.let { uri -> runCatching { openFile(download.id, uri, download.mimeType) }.getOrNull() }
+                        ?: openApp(),
+                )
                 .setAutoCancel(true)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .build(),

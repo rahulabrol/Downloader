@@ -22,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,14 +105,18 @@ fun DownloaderAppUi(sharedText: String?, onSharedTextConsumed: () -> Unit) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val askForNotifications = rememberNotificationPermissionRequest()
+    val askForPermissions = rememberDownloadPermissionsRequest()
     var addSheetText by remember { mutableStateOf<String?>(null) }
 
-    // A share opens the sheet on the Downloads tab.
-    if (sharedText != null && addSheetText == null) {
-        addSheetText = sharedText
-        onSharedTextConsumed()
-        navController.navigate(DownloadsRoute) { launchSingleTop = true }
+    // A share opens the sheet on the Downloads tab. In an effect, not during composition: on a cold
+    // start the NavHost below has not set its graph yet, and navigating then crashes.
+    val sheetClosed = addSheetText == null
+    LaunchedEffect(sharedText, sheetClosed) {
+        if (sharedText != null && sheetClosed) {
+            addSheetText = sharedText
+            onSharedTextConsumed()
+            navController.navigate(DownloadsRoute) { launchSingleTop = true }
+        }
     }
 
     val confirmQueued: (Int) -> Unit = { count ->
@@ -148,7 +153,7 @@ fun DownloaderAppUi(sharedText: String?, onSharedTextConsumed: () -> Unit) {
                 DownloadsScreen(snackbarHostState = snackbarHostState, onAdd = { addSheetText = "" })
             }
             composable<BrowseRoute> {
-                BrowseScreen(snackbarHostState = snackbarHostState, beforeDownload = askForNotifications, onQueued = confirmQueued)
+                BrowseScreen(snackbarHostState = snackbarHostState, beforeDownload = askForPermissions, onQueued = confirmQueued)
             }
             composable<SettingsRoute> {
                 SettingsScreen(snackbarHostState = snackbarHostState)
@@ -162,7 +167,7 @@ fun DownloaderAppUi(sharedText: String?, onSharedTextConsumed: () -> Unit) {
             onDismiss = { addSheetText = null },
             onQueued = { count ->
                 addSheetText = null
-                askForNotifications()
+                askForPermissions()
                 confirmQueued(count)
             },
         )
@@ -170,20 +175,23 @@ fun DownloaderAppUi(sharedText: String?, onSharedTextConsumed: () -> Unit) {
 }
 
 /**
- * Returns an action that asks for notification permission (Android 13+) if it is not granted yet.
- * Called when the user starts a download, so the request has an obvious reason.
+ * Returns an action that asks for what downloads need and is not granted yet: notifications on
+ * Android 13+, and storage on Android 9 and below (to save into the public Pictures, Movies, Music
+ * and Download folders; without it files go to the app's own folder). Called when the user starts
+ * a download, so the request has an obvious reason.
  */
 @Composable
-private fun rememberNotificationPermissionRequest(): () -> Unit {
+private fun rememberDownloadPermissionsRequest(): () -> Unit {
     val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     return remember(context, launcher) {
         {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            val wanted = buildList {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+                if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             }
+            val missing = wanted.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
+            if (missing.isNotEmpty()) launcher.launch(missing.toTypedArray())
         }
     }
 }
